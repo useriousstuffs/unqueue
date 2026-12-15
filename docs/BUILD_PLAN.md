@@ -115,7 +115,8 @@ Every day's exit criteria map back to those.
 - Fresh final deployment (`scripts/setup.mjs --fresh`) to avoid stale testnet state;
   record contract IDs, deployment JSON, and seed tx hashes.
 - Coverage check (`cargo llvm-cov` optional, or test-to-invariant matrix in README).
-- Exit: final addresses frozen for the demo build.
+- [x] Exit: final addresses frozen for the demo build; the committed README matrix
+      maps all 17 architecture invariants to named tests.
 
 ### Day 10 — Dec 24: demo server
 - `web/server.mjs`: static server + JSON API for scenarios; server-held keys loaded

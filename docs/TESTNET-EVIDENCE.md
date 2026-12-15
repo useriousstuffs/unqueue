@@ -97,3 +97,41 @@ Deployment transaction hashes:
 - PASS fund independent second epoch — tx `551c7572fe356683676a0bc79b803fba7c22685afc0f5f346917c1a93bd6b22f` (https://stellar.expert/explorer/testnet/tx/551c7572fe356683676a0bc79b803fba7c22685afc0f5f346917c1a93bd6b22f)
 - PASS claim independent second epoch — tx `325591e07a47d01b58607c5e48e8c1b4ab31c853a41add97ad54490a3e2449dc` (https://stellar.expert/explorer/testnet/tx/325591e07a47d01b58607c5e48e8c1b4ab31c853a41add97ad54490a3e2449dc)
 - PASS independent second epoch settled
+
+### Setup 2026-12-15T23:42:28.764Z
+- Vault: `CBPGA6G3V5GQK2MDHPIBZQ2CBLEIPREKFC3IZTGCGJGUW6GL5IWWGPNX`
+- Book: `CDIARSHEBO4P3RLJLWZBIKJCH5OHYZYGGC35LODELTI6TV6CSC5K6N6M`
+- RWA SAC: `CC5LI2X3YYUUSDD6GJENJX6VOIUQUY22RX4I5PTGGG4T6V2JLX7HKYJV`; USDC SAC: `CCSYM3DKOUWVHYWQJP6SZHQT3CWBNB6ZQ2UULBFBX5EVTDWIBROOC225`
+- RWA issuer access flags: tx `88a6f440671b626a5bd5e8750cdb77182e08d1ee53b54635c9397d218afcbe7f` (https://stellar.expert/explorer/testnet/tx/88a6f440671b626a5bd5e8750cdb77182e08d1ee53b54635c9397d218afcbe7f)
+- USDC issuer access flags: tx `aed0681831c8e38977be2debb5ae42489a4ddddedd5faf953a767ea53c5414f5` (https://stellar.expert/explorer/testnet/tx/aed0681831c8e38977be2debb5ae42489a4ddddedd5faf953a767ea53c5414f5)
+- RWA trustline unqueue-demo-holder: tx `31b527a91ae8fdafba43712070f0db8327e4fce572f34b57f38c1946c8ec750d` (https://stellar.expert/explorer/testnet/tx/31b527a91ae8fdafba43712070f0db8327e4fce572f34b57f38c1946c8ec750d)
+- authorize RWA trustline unqueue-demo-holder: tx `eb6a1c5ac8835b3458957d8fa32d53eb37cb0ce2c2333f873335644df5a8ece0` (https://stellar.expert/explorer/testnet/tx/eb6a1c5ac8835b3458957d8fa32d53eb37cb0ce2c2333f873335644df5a8ece0)
+- RWA trustline unqueue-demo-redemption: tx `5edcb12b8d95c289c49d7b9d812bfdd1e03b689883911d71f645746ad94da316` (https://stellar.expert/explorer/testnet/tx/5edcb12b8d95c289c49d7b9d812bfdd1e03b689883911d71f645746ad94da316)
+- authorize RWA trustline unqueue-demo-redemption: tx `a8b072e1f3b2df79407ac7dc4f05e74f2083cf2290f8c2603268042417b7f903` (https://stellar.expert/explorer/testnet/tx/a8b072e1f3b2df79407ac7dc4f05e74f2083cf2290f8c2603268042417b7f903)
+- USDC trustline unqueue-demo-agent: tx `20bdfa74a695859d1cfc6641c839c744a929ad78e4259731c3f006460b117d46` (https://stellar.expert/explorer/testnet/tx/20bdfa74a695859d1cfc6641c839c744a929ad78e4259731c3f006460b117d46)
+- authorize USDC trustline unqueue-demo-agent: tx `8cf9f38bf17a71a182cd64a2387af72ed6e548b4393b90f4b6764f63c2ae74b7` (https://stellar.expert/explorer/testnet/tx/8cf9f38bf17a71a182cd64a2387af72ed6e548b4393b90f4b6764f63c2ae74b7)
+- USDC trustline unqueue-demo-lp: tx `b6a98cde0fd6f9fae31aaf59f74e9d8d8807901fbc98676f6f0ab6694d2d71a1` (https://stellar.expert/explorer/testnet/tx/b6a98cde0fd6f9fae31aaf59f74e9d8d8807901fbc98676f6f0ab6694d2d71a1)
+- authorize USDC trustline unqueue-demo-lp: tx `efc854bebf4c810a078992055c27045b20f90048fe8961e8fb0632144c09549e` (https://stellar.expert/explorer/testnet/tx/efc854bebf4c810a078992055c27045b20f90048fe8961e8fb0632144c09549e)
+- USDC trustline unqueue-demo-holder: tx `4e741efc9c8947808e7b1fd72bf85f22ab162231307549b015d950585959f3bc` (https://stellar.expert/explorer/testnet/tx/4e741efc9c8947808e7b1fd72bf85f22ab162231307549b015d950585959f3bc)
+- authorize USDC trustline unqueue-demo-holder: tx `2aaee054c00c0c7fc9f15cc5af15f3f7cae2961809054baa7509c9402f4da4f1` (https://stellar.expert/explorer/testnet/tx/2aaee054c00c0c7fc9f15cc5af15f3f7cae2961809054baa7509c9402f4da4f1)
+- vault deployment: tx `5a29d112c765ded7360fef0d8378d6ecc4bc654f3bd396affd10536bd0b76221` (https://stellar.expert/explorer/testnet/tx/5a29d112c765ded7360fef0d8378d6ecc4bc654f3bd396affd10536bd0b76221)
+- book deployment: tx `b509a0cbf2c306d2af4cefa6700a8fbdeabe46525ab25daa98499e36e2cc0810` (https://stellar.expert/explorer/testnet/tx/b509a0cbf2c306d2af4cefa6700a8fbdeabe46525ab25daa98499e36e2cc0810)
+- authorize RWA vault: tx `c67f31e1012960e9e2f52f75c6261951a2bfc0ced5f2da0da59290aa60a86840` (https://stellar.expert/explorer/testnet/tx/c67f31e1012960e9e2f52f75c6261951a2bfc0ced5f2da0da59290aa60a86840)
+- authorize USDC book: tx `5ca11e66e42847bde5ca190876abd62e5f94ff251d28400e6d95757d56961c90` (https://stellar.expert/explorer/testnet/tx/5ca11e66e42847bde5ca190876abd62e5f94ff251d28400e6d95757d56961c90)
+- authorize USDC vault: tx `0a2790cb96bf83b806524d2cd9b4dc66524cf1a126782bd66dd0c85dea0d6cdc` (https://stellar.expert/explorer/testnet/tx/0a2790cb96bf83b806524d2cd9b4dc66524cf1a126782bd66dd0c85dea0d6cdc)
+- mint mock RWA to holder: tx `704ee996d39efcd891d005c8ed8e06cb70758a54d614794aefc8e328df1b48a0` (https://stellar.expert/explorer/testnet/tx/704ee996d39efcd891d005c8ed8e06cb70758a54d614794aefc8e328df1b48a0)
+- mint mock USDC to agent: tx `58a6368f124308da72afeb43f4a3ba659105f6b20081ca71fc55e7a5261ac8b8` (https://stellar.expert/explorer/testnet/tx/58a6368f124308da72afeb43f4a3ba659105f6b20081ca71fc55e7a5261ac8b8)
+- mint mock USDC to LP: tx `5a1985f9d68fad83796e9b9a78058e28016b7d4316bc8cab6d1dfe00cc184a30` (https://stellar.expert/explorer/testnet/tx/5a1985f9d68fad83796e9b9a78058e28016b7d4316bc8cab6d1dfe00cc184a30)
+
+### E2E 2026-12-15T23:44:28.898Z
+- Vault: `CBPGA6G3V5GQK2MDHPIBZQ2CBLEIPREKFC3IZTGCGJGUW6GL5IWWGPNX`; book: `CDIARSHEBO4P3RLJLWZBIKJCH5OHYZYGGC35LODELTI6TV6CSC5K6N6M`; receipt: `CC3TPMKQNJH62OMSWBFB52KHOPIEAGBHNMLGALB236NLJYGPMO77D3XG`
+- PASS open epoch — tx `415c57e053c391af85d1fe9446536f0b73652e165401b081b0ed17c04bd86100` (https://stellar.expert/explorer/testnet/tx/415c57e053c391af85d1fe9446536f0b73652e165401b081b0ed17c04bd86100)
+- PASS holder deposits RWA — tx `18683173d2b43057fa8c0e66c493c16c6fb17b26c7319148713ac960abaec44b` (https://stellar.expert/explorer/testnet/tx/18683173d2b43057fa8c0e66c493c16c6fb17b26c7319148713ac960abaec44b)
+- PASS register receipt — tx `57f267629b0445f5d9d5096dff676ebb03dbc440272fdf4a1ae3aaf91d648694` (https://stellar.expert/explorer/testnet/tx/57f267629b0445f5d9d5096dff676ebb03dbc440272fdf4a1ae3aaf91d648694)
+- PASS LP posts 90% bid — tx `d858fc02190d458c8ad7bc84918150b04af72e82bca51b6807375e05d9438570` (https://stellar.expert/explorer/testnet/tx/d858fc02190d458c8ad7bc84918150b04af72e82bca51b6807375e05d9438570)
+- PASS holder fills bid — tx `db3804612e69de60f20edb243c02563e466d9904e087ab5ab0ef924c781b9768` (https://stellar.expert/explorer/testnet/tx/db3804612e69de60f20edb243c02563e466d9904e087ab5ab0ef924c781b9768)
+- PASS close epoch — tx `56dd659ae46cf4562c7871573ec0722830e7dd2296359c79de1a0373382c3b15` (https://stellar.expert/explorer/testnet/tx/56dd659ae46cf4562c7871573ec0722830e7dd2296359c79de1a0373382c3b15)
+- PASS attest NAV 1.00 — tx `411ab892d3e376c6af472ed6660a73ffb8e0e7fc53f0b264d91a92da7607ccc8` (https://stellar.expert/explorer/testnet/tx/411ab892d3e376c6af472ed6660a73ffb8e0e7fc53f0b264d91a92da7607ccc8)
+- PASS fund epoch with actual proceeds — tx `da752f1e9cd273dc0e588403bb5ab883c1acc69717e662df9c7fb3a62f135ea7` (https://stellar.expert/explorer/testnet/tx/da752f1e9cd273dc0e588403bb5ab883c1acc69717e662df9c7fb3a62f135ea7)
+- PASS holder claims — tx `43e9ab6fe3bfb9795390ea4dcb20ec7fdae263293221f86f987d58fcbc778008` (https://stellar.expert/explorer/testnet/tx/43e9ab6fe3bfb9795390ea4dcb20ec7fdae263293221f86f987d58fcbc778008)
+- PASS LP claims — tx `d2cbc3c84cfedfef819387f9025eb9f1b115ee5beb77389130a4e4a50b0ae762` (https://stellar.expert/explorer/testnet/tx/d2cbc3c84cfedfef819387f9025eb9f1b115ee5beb77389130a4e4a50b0ae762)

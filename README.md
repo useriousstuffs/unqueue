@@ -33,10 +33,30 @@ Filled in as milestones land (final version Dec 27). Planned rows:
 
 | Criterion | Where to look |
 |---|---|
-| Working product | Live demo (no wallet) — link TBD · contracts on testnet — IDs TBD |
+| Working product | Live demo (no wallet) — link TBD · final contracts listed below |
 | Innovation | Gated classic asset → unrestricted receipts + open discount book; see `docs/PRIOR_ART.md` |
 | Market fit | Problem, wedge and disclosures — `README.md` §Problem / §Disclosures |
 | Code quality | Rust workspace tests, JS tests, CI, invariant-to-test matrix, `docs/VERIFIED-FACTS.md` |
+
+### Final testnet deployment
+
+Fresh deployment completed on **2026-12-15** with throwaway identities and
+disclosed mock assets. The deployment metadata is intentionally local/ignored;
+the public addresses and transaction evidence are committed in
+[`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md).
+
+| Component | Testnet address |
+|---|---|
+| Redemption vault | `CBPGA6G3V5GQK2MDHPIBZQ2CBLEIPREKFC3IZTGCGJGUW6GL5IWWGPNX` |
+| Discount book | `CDIARSHEBO4P3RLJLWZBIKJCH5OHYZYGGC35LODELTI6TV6CSC5K6N6M` |
+| Mock RWA SAC (`UNQRWA`) | `CC5LI2X3YYUUSDD6GJENJX6VOIUQUY22RX4I5PTGGG4T6V2JLX7HKYJV` |
+| Mock USDC SAC (`UNQUSD`) | `CCSYM3DKOUWVHYWQJP6SZHQT3CWBNB6ZQ2UULBFBX5EVTDWIBROOC225` |
+
+Final lifecycle evidence: [open epoch](https://stellar.expert/explorer/testnet/tx/415c57e053c391af85d1fe9446536f0b73652e165401b081b0ed17c04bd86100),
+[nested-auth fill](https://stellar.expert/explorer/testnet/tx/db3804612e69de60f20edb243c02563e466d9904e087ab5ab0ef924c781b9768),
+[funding](https://stellar.expert/explorer/testnet/tx/da752f1e9cd273dc0e588403bb5ab883c1acc69717e662df9c7fb3a62f135ea7),
+[holder claim](https://stellar.expert/explorer/testnet/tx/43e9ab6fe3bfb9795390ea4dcb20ec7fdae263293221f86f987d58fcbc778008),
+[LP claim](https://stellar.expert/explorer/testnet/tx/d2cbc3c84cfedfef819387f9025eb9f1b115ee5beb77389130a4e4a50b0ae762).
 
 ## Repository layout
 
@@ -66,6 +86,28 @@ cargo clippy --workspace --all-targets -- -D warnings
 npm install
 npm test
 ```
+
+## Invariant coverage
+
+The Rust suites contain named tests for every invariant in
+[`docs/ARCHITECTURE.md` §8](docs/ARCHITECTURE.md#8-invariants). The matrix below
+is the short audit map used for the final build:
+
+| Invariants | Representative tests |
+|---|---|
+| 1–3 custody, receipt issuance, and unfunded accounting | `request_moves_rwa_and_mints_receipts_one_to_one`, `fund_epoch_moves_rwa_and_usdc_and_records_payout`, `invariant_unfunded_units_equals_rwa_balance_without_donations` |
+| 4–5 claims and settlement | `claim_splits_payout_and_last_claimer_takes_dust`, `claim_emits_events_including_settled_on_last_claim`, `invariant_sum_of_claims_equals_payout_for_many_holders` |
+| 6 NAV monotonicity and step limit | `first_nav_attestation_rules`, `nav_must_advance_in_time_and_value_within_step_limit`, `nav_step_rounds_down` |
+| 7 funding floor and actual payout | `funding_floor_view_and_rounding`, `fund_epoch_moves_rwa_and_usdc_and_records_payout`, `fund_epoch_requires_closed_epoch_and_fresh_nav` |
+| 8 freeze/clawback safety and claim independence | `clawback_shortfall_blocks_requests_opening_and_funding_until_restored`, `claim_is_not_blocked_by_issuer_freeze_after_funding` |
+| 9 cap and cutoff | `request_respects_cap_exactly`, `request_rejects_at_and_after_cutoff` |
+| 10 pause scope | `request_fails_while_paused`, `paused_vault_still_closes_attests_funds_and_claims` |
+| 11–12 SEP-41 supply, mint/burn, transfers, allowances | `supply_equals_sum_of_balances_after_a_mixed_sequence`, `transfers_are_unrestricted`, `approve_and_transfer_from_spend_allowance` |
+| 13–14 book escrow and ordering | `invariant_13_escrow_conservation_across_operations`, `post_bid_escrows_usdc_and_keeps_book_sorted`, `book_views_and_pagination` |
+| 15–17 fills, cancellation, and registration | `fill_checks_amounts_cap_and_slippage`, `cancel_bid_refunds_remaining_and_only_owner_can_cancel`, `post_bid_rejects_unregistered_receipt_and_bad_arguments` |
+
+Run `stellar contract build` before `cargo test --workspace`; the vault tests
+load the compiled receipt Wasm.
 
 ## Disclosures (mock components)
 

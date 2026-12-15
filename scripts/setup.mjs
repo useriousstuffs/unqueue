@@ -6,6 +6,8 @@
 // this script.
 //
 // Environment overrides are useful for reruns:
+//   node scripts/setup.mjs --fresh       overwrite demo identities and redeploy
+//   node scripts/setup.mjs --reuse       keep existing identities when possible
 //   DEPLOYMENT=testnet
 //   ADMIN_IDENTITY, AGENT_IDENTITY, REDEMPTION_IDENTITY, HOLDER_IDENTITY,
 //   LP_IDENTITY, RWA_ISSUER_IDENTITY, USDC_ISSUER_IDENTITY
@@ -21,7 +23,8 @@ const rpcUrl = process.env.STELLAR_RPC_URL ?? 'https://soroban-testnet.stellar.o
 const networkPassphrase = process.env.STELLAR_NETWORK_PASSPHRASE ?? 'Test SDF Network ; September 2015';
 const stellarBin = process.env.STELLAR_BIN ?? 'stellar';
 const deploymentName = process.env.DEPLOYMENT ?? 'testnet';
-const fresh = process.env.FRESH !== 'false';
+const fresh = process.argv.includes('--fresh')
+  || (!process.argv.includes('--reuse') && process.env.FRESH !== 'false');
 const evidencePath = path.join(root, 'docs', 'TESTNET-EVIDENCE.md');
 const outputPath = path.join(root, 'deployments', `${deploymentName}.json`);
 
