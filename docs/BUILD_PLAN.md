@@ -36,7 +36,7 @@ Every day's exit criteria map back to those.
 - [x] `stellar contract build` produces `epoch_receipt.wasm`,
       `redemption_vault.wasm`, `discount_book.wasm`.
 - [x] First unit tests green: common math, receipt SEP-41 + vault-only mint/burn.
-- [ ] **Testnet spike** (`scripts/spike.mjs`): classic asset with
+- [x] **Testnet spike** (`scripts/spike.mjs`): classic asset with
       `--set-required --set-revocable --set-clawback-enabled` → SAC → trustlines +
       holder authorization → `set_authorized(vault)` → transfer into a contract
       address → read `authorized` → freeze → failed transfer → re-authorize → clawback
@@ -108,7 +108,8 @@ Every day's exit criteria map back to those.
   rejection, pause semantics, zero-unit epoch, and a second epoch to prove receipts
   are per-epoch and independent.
 - Fix any discrepancy between docs/tests and testnet.
-- Exit: all scenarios pass on testnet with tx hashes recorded.
+- [x] Exit: all scenarios pass on testnet with tx hashes recorded via
+      `npm run scenarios`.
 
 ### Day 9 — Dec 23: fresh deploy + coverage
 - Fresh final deployment (`scripts/setup.mjs --fresh`) to avoid stale testnet state;

@@ -247,11 +247,17 @@ From `references/docs/stellar-docs-control-asset-access.md` and
   resulting receipt address and lifecycle transaction are recorded in the E2E
   evidence. Setup also confirmed Stellar CLI friendbot funding for all demo
   identities.
+- ✅ Testnet adversarial scenarios passed on 2026-12-15: pause rejected opening
+  (`#12`), stale NAV rejected funding (`#16`), clawback-induced RWA shortfall
+  rejected opening (`#13`), frozen-vault funding rejected (`#14`), a zero-unit
+  epoch settled immediately, and a following non-empty epoch used a distinct
+  receipt and settled independently. Full transaction evidence is in the
+  `Adversarial scenarios` section of `docs/TESTNET-EVIDENCE.md`.
 
 ## 9. Remaining verification items
 
-These are intentionally **not** in code yet. The spike script records tx hashes
-in `docs/TESTNET-EVIDENCE.md` and then each item moves to the sections above.
+This is intentionally **not** in code yet. It remains a documentation-only
+follow-up because setup currently uses verified CLI flags rather than the JS SDK.
 
 1. Confirm exact JS SDK 17.5.0 constant names for issuer flags if setup ever
    moves from CLI to SDK (`AuthRequiredFlag`, `AuthRevocableFlag`,

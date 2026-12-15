@@ -11,7 +11,8 @@
     "build:wasm": "stellar contract build",
     "setup": "node scripts/setup.mjs",
     "e2e": "node scripts/e2e.mjs",
-    "spike": "node scripts/spike.mjs"
+    "spike": "node scripts/spike.mjs",
+    "scenarios": "node scripts/scenarios.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

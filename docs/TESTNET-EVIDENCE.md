@@ -69,3 +69,31 @@ Deployment transaction hashes:
 - PASS issuer re-authorizes vault — tx `98b4b8808e2243d9de5937eef15ee34efe82df7894d08e966eaf82956f097296` (https://stellar.expert/explorer/testnet/tx/98b4b8808e2243d9de5937eef15ee34efe82df7894d08e966eaf82956f097296)
 - PASS issuer claws back vault balance — tx `882429fac125a056fde111a5161a6d9cc89c7b56406b582d0274fefc7b33b4db` (https://stellar.expert/explorer/testnet/tx/882429fac125a056fde111a5161a6d9cc89c7b56406b582d0274fefc7b33b4db)
 - PASS read vault balance after clawback
+
+### Adversarial scenarios 2026-12-15T23:03:19.838Z
+- Vault: `CAZXJUMRO2ZHXQTQNUSXU3LM44XXHVNVUSRIFWBTJBOMOZF2XGRY5UWT`; RWA SAC: `CBDNV75P6BHYVAR34NYOKCAYLH5KUL6DYV3GNMLNV2YEBVTHW6EVEYNQ`; USDC SAC: `CCVE3QCPRW2ANY5TAUAC46BECST6WBUPOQWCR5GOLBU7DJRGV3HLMNYA`
+- Closed rejection fixture: epoch `8`; zero epoch: `10`; second epoch: `11`
+- PASS pause vault — tx `3c574f26516c78b1f248f9702217d7deb3ad2f1680f86f7d80d5ca60cc37f8bb` (https://stellar.expert/explorer/testnet/tx/3c574f26516c78b1f248f9702217d7deb3ad2f1680f86f7d80d5ca60cc37f8bb)
+- PASS paused open_epoch rejected — expected Contract #12
+- PASS unpause vault — tx `5fc300829b3338b3dd6e9e31b2698ab114f6e9a7cd9f3c7f0fb6f96ad15c7f29` (https://stellar.expert/explorer/testnet/tx/5fc300829b3338b3dd6e9e31b2698ab114f6e9a7cd9f3c7f0fb6f96ad15c7f29)
+- PASS set one-second NAV age — tx `c467d290d62263b99383db56fa69e33d5441c984826e272685048c7d9c432a17` (https://stellar.expert/explorer/testnet/tx/c467d290d62263b99383db56fa69e33d5441c984826e272685048c7d9c432a17)
+- PASS stale NAV funding rejected — expected Contract #16
+- PASS restore NAV age limit — tx `2bb0d7aea8b2894c4bf65623fe8baa0b2b62e729185fac703de392bb94b3c249` (https://stellar.expert/explorer/testnet/tx/2bb0d7aea8b2894c4bf65623fe8baa0b2b62e729185fac703de392bb94b3c249)
+- PASS claw back unfunded RWA for shortfall test — tx `f8da53daeb1a64dc1dbec730fc31814deaf39c69b39869297f47444f52d28a72` (https://stellar.expert/explorer/testnet/tx/f8da53daeb1a64dc1dbec730fc31814deaf39c69b39869297f47444f52d28a72)
+- PASS RWA shortfall blocks open_epoch — expected Contract #13
+- PASS mint RWA to restore shortfall — tx `14b36dd553ae080bca00f4f476e1f93bb4f39488d1e685734976d796dcb2a81f` (https://stellar.expert/explorer/testnet/tx/14b36dd553ae080bca00f4f476e1f93bb4f39488d1e685734976d796dcb2a81f)
+- PASS restore vault RWA balance — tx `eaed207194081ff2cc8451f42776550399c0a2b92569deedd90e7aba51af209c` (https://stellar.expert/explorer/testnet/tx/eaed207194081ff2cc8451f42776550399c0a2b92569deedd90e7aba51af209c)
+- PASS freeze vault authorization — tx `442308c3e2aa8519afe833ca261327a86b24687517758d87b7378dbd044b1099` (https://stellar.expert/explorer/testnet/tx/442308c3e2aa8519afe833ca261327a86b24687517758d87b7378dbd044b1099)
+- PASS frozen vault funding rejected — expected Contract #14
+- PASS restore vault authorization — tx `a2fd8d543e40b50803f1e0155fd547931dada103f1947f3acce645267c4090d7` (https://stellar.expert/explorer/testnet/tx/a2fd8d543e40b50803f1e0155fd547931dada103f1947f3acce645267c4090d7)
+- PASS open zero-unit epoch — tx `310393373fb0b08b65c497cc4ab4f3a67b7b2b051c6b065b629206a6c8639672` (https://stellar.expert/explorer/testnet/tx/310393373fb0b08b65c497cc4ab4f3a67b7b2b051c6b065b629206a6c8639672)
+- PASS close zero-unit epoch — tx `c1a344caf6f1c373df3dd1dfe82ad0cd46a74f963f63481e83af4c0548c902fa` (https://stellar.expert/explorer/testnet/tx/c1a344caf6f1c373df3dd1dfe82ad0cd46a74f963f63481e83af4c0548c902fa)
+- PASS zero-unit epoch settled immediately
+- PASS open independent second epoch — tx `c714efa2b5214c435d51eeb372e29d6562ba4f674554e6c366fcf943bbb67afb` (https://stellar.expert/explorer/testnet/tx/c714efa2b5214c435d51eeb372e29d6562ba4f674554e6c366fcf943bbb67afb)
+- PASS deposit into independent second epoch — tx `46842255f4d7e150b86bd7e14e2d4a910ee7994d3a134141f052252ed7944568` (https://stellar.expert/explorer/testnet/tx/46842255f4d7e150b86bd7e14e2d4a910ee7994d3a134141f052252ed7944568)
+- PASS second epoch has independent receipt
+- PASS close independent second epoch — tx `cef0c57b06f5605f151ce08323eac934858a97455398bade26da2968efb25c6a` (https://stellar.expert/explorer/testnet/tx/cef0c57b06f5605f151ce08323eac934858a97455398bade26da2968efb25c6a)
+- PASS refresh NAV for second epoch — tx `a75756f75dd68c38b5a84c2d21d99505f6b8d646f2ac782569656f01ae03f552` (https://stellar.expert/explorer/testnet/tx/a75756f75dd68c38b5a84c2d21d99505f6b8d646f2ac782569656f01ae03f552)
+- PASS fund independent second epoch — tx `551c7572fe356683676a0bc79b803fba7c22685afc0f5f346917c1a93bd6b22f` (https://stellar.expert/explorer/testnet/tx/551c7572fe356683676a0bc79b803fba7c22685afc0f5f346917c1a93bd6b22f)
+- PASS claim independent second epoch — tx `325591e07a47d01b58607c5e48e8c1b4ab31c853a41add97ad54490a3e2449dc` (https://stellar.expert/explorer/testnet/tx/325591e07a47d01b58607c5e48e8c1b4ab31c853a41add97ad54490a3e2449dc)
+- PASS independent second epoch settled
