@@ -1,0 +1,165 @@
+# Decisions (ADR log)
+
+Newest first? No — appended in decision order. Status values: **Accepted**,
+**Superseded**, **Open (verify by …)**.
+
+## D-001 — Product: Unqueue, issuer-approved redemption vault + open discount book
+**Accepted 2026-12-15.** Chosen from the pre-build competitive scan over rejected
+ideas (agent spend-guard/x402, ML-DSA wallet, W-address deposits, escrow/milestone,
+MPP streaming, price guard, yield router, confidential-token wallet, CCTP checkout,
+prediction market, options, CDP stablecoin, Leontief-style RWA lending, in-field RWA
+clearinghouse). Rationale: concrete, demoable on testnet, uses Stellar's unique
+classic-asset controls (SAC `authorized`/clawback/freeze) in the product's core
+rather than as a side note, and has a clear 10-day build path.
+
+## D-002 — Toolchain pins
+**Accepted 2026-12-15.** Rust 1.98.1, target `wasm32v1-none`, `stellar-cli 30.0.1`,
+`soroban-sdk 30.0.0`, `soroban-token-sdk 30.0.0`, `@stellar/stellar-sdk 17.5.0`,
+Node `>=22.12.0` (local 24.20.0). SDK 30 requires building with `stellar contract
+build` from CLI ≥ 30.0.0; all of this is recorded in `VERIFIED-FACTS.md`.
+Consequence: CI pins CLI 30.0.1 and the Node 22 LTS line.
+
+## D-003 — Three contract crates + one shared rlib
+**Accepted 2026-12-15.** `epoch-receipt`, `redemption-vault`, `discount-book` are
+separate cdylib contracts; `unqueue-common` holds only rounding math and TTL constants
+and unit tests. Rationale: keeps the receipt small and independently auditable, lets
+the vault deploy receipts from a Wasm hash, and avoids duplicated rounding code.
+
+## D-004 — Epochs: one open at a time, receipts per epoch, no rollover
+**Accepted 2026-12-15.** Each epoch deploys a fresh `epoch-receipt` with deterministic
+salt `"UNQ1" || id_be`. One Open epoch at a time. An expired Open epoch is
+auto-closed when the next epoch opens. Requests over the cap are rejected rather than
+rolled into a new epoch: implicit cross-epoch receipt deployment complicates UX,
+accounting and testing for little MVP value. Zero-unit epochs settle immediately
+when closed.
+
+## D-005 — Epoch status model `Open → Closed → Funded → Settled`
+**Accepted 2026-12-15.** `Closed` means cutoff passed and units are known; `Funded`
+means RWA moved out and USDC is in the vault; `Settled` means receipt supply is zero
+(claimed or self-burned). `close_epoch` is permissionless. `sync_settled` handles the
+100% self-burn edge case.
+
+## D-006 — Issuer controls: `admin` vs `issuer_agent`, mostly immutable config
+**Accepted 2026-12-15.** `admin`: pause, limits, rotate roles, set redemption
+account, register receipts on the book (via `registrar`). `issuer_agent`: open epoch,
+attest NAV, fund epoch. Protocol contracts (`rwa`, `usdc`, `receipt_wasm`) are
+immutable after construction; no upgrade proxy. `admin != issuer_agent` enforced.
+Rationale: least privilege and a small audit surface. Recovery from a bug is a new
+deployment, which is acceptable for a hackathon MVP and disclosed.
+
+## D-007 — NAV rules: non-decreasing, step-limited, fresh
+**Accepted 2026-12-15.** Attestation stores `(value, as_of)` where `value` is USDC
+base units per whole RWA unit. Rules: positive, `as_of <= now`, age ≤ `max_nav_age`,
+`as_of` strictly increasing, `value >= previous.value`, upward move ≤
+`max_nav_step_bps` per attestation. Funding re-checks freshness. Rationale: protects
+holders from a last-minute NAV cut before funding. Known limitation: an erroneous
+high attestation cannot be lowered (only role rotation); documented in
+`ARCHITECTURE.md` §10 and listed as mainnet hardening.
+
+## D-008 — Funding floor and actual-proceeds distribution
+**Accepted 2026-12-15.** `expected = floor(units * nav / 10^rwa_decimals)`,
+`min_payout = ceil(expected * (10_000 - max_funding_gap_bps) / 10_000)`, default
+`max_funding_gap_bps = 500` (5%). `fund_epoch` requires `amount >= min_payout`,
+transfers `units` RWA vault → `redemption_account` and `amount` USDC issuer_agent →
+vault (both balance-delta checked), records the actual `payout`, and distributes the
+whole actual payout pro-rata. The issuer agent may pay above NAV; surplus goes to
+holders.
+
+## D-009 — Claim math and dust
+**Accepted 2026-12-15.** Non-last claim: `floor(units * payout / total_units)`. Last
+claimer (`receipt.balance(holder) == receipt.total_supply()`): `payout -
+claimed_usdc`. Rationale: sum of claims equals payout exactly; dust (and anything
+forfeited by self-burns) goes to the last claimer; no stuck dust in normal flows.
+Receipts are burned before USDC transfer. `total_supply() == 0` → `Settled`.
+
+## D-010 — Receipts are deliberately unrestricted SEP-41
+**Accepted 2026-12-15.** No allowlist, no transfer hook, standard `TokenInterface`
+with `soroban-token-sdk` 30 metadata/events. Only `mint` and `burn_for_vault` are
+vault-gated. This is what makes an open LP market possible; disclosed as the product
+design. Holders may also `burn` their own receipts (standard SEP-41); accounting
+handles it as described in D-009 and `ARCHITECTURE.md` §5.
+
+## D-011 — Clawback/freeze protection: `UnfundedUnits` shortfall invariant
+**Accepted 2026-12-15.** Track `UnfundedUnits` (deposits in not-yet-funded epochs).
+`rwa.balance(vault) >= UnfundedUnits` is checked in `request`, `open_epoch` (no new
+epoch while short) and `fund_epoch`. `rwa.authorized(vault)` is checked before any
+RWA transfer out/in (`request`, `fund_epoch`). `close_epoch`, `attest_nav` and
+`claim` never depend on the RWA, so funded claims survive issuer freeze/clawback.
+Rationale: fail closed on new risk, never trap settled value.
+
+## D-012 — Pause scope
+**Accepted 2026-12-15.** `pause` blocks only `open_epoch` and `request`. Never
+`close_epoch`, `attest_nav`, `fund_epoch`, `claim`, or views. Prevents an admin pause
+from trapping funds.
+
+## D-013 — Discount book: single contract, registrar, USDC escrow, sorted vector
+**Accepted 2026-12-15.** Immutable `usdc`; `registrar` is the only address that can
+register receipts (registrar checks off-chain that the receipt came from the vault's
+`epoch_opened` event). LPs escrow USDC on `post_bid`; no admin withdrawal. Price is
+`price_bps` in 1..=10_000 of par; USDC out rounds down with 256-bit intermediates and
+decimal scaling. Book per receipt is a `Vec<u64>` kept sorted by
+`(price_bps desc, id asc)`; O(active bids) insertion/removal with no loops over all
+bids in fills. Rationale: simple, deterministic, cheap to audit, enough for the demo
+scale; a heap/order-statistic tree is listed as mainnet hardening if books grow.
+
+## D-014 — Fills use single-auth nested transfer, not allowance
+**Accepted 2026-12-15.** `fill(holder, bid_id, receipt_amount, min_usdc_out)` requires
+`holder.require_auth()` once, then calls `receipt.transfer(holder, bid.lp, amount)`.
+The holder's authorization tree for `book.fill` covers the nested transfer
+(`from.require_auth()` inside the receipt), so no prior `approve` transaction is
+needed. Same pattern as `vault.request` calling `rwa.transfer(owner, vault, ...)`.
+**Verified on testnet 2026-12-15.** Tests use `mock_all_auths`, and the e2e also
+proved the path with real signing: `request`, `post_bid`, `fill` and
+`fund_epoch` succeeded without a prior receipt or USDC allowance transaction.
+Evidence is recorded in `docs/TESTNET-EVIDENCE.md` (`851e5145...`,
+`a9a2ddae...`, `a22d015d...`, `bc8fb40e...`). Fallback if a future network or
+client rejects nested authorization:
+`fill` switches to `transfer_from` and the UI adds an `approve(book, amount,
+live_until_ledger)` step (still atomic fill, two holder transactions).
+
+## D-015 — Mock settlement asset instead of testnet Circle USDC
+**Accepted 2026-12-15.** The demo issues its own disclosed mock classic USDC (SAC)
+rather than using Circle's testnet USDC, which is fragmented across issuers/venues and
+would make runs non-hermetic. Both mock RWA and mock USDC are 7-decimal classic assets
+created with flags `--set-required --set-revocable --set-clawback-enabled`.
+
+## D-016 — Scripts and demo: Node ESM, CLI for setup, SDK for app
+**Accepted 2026-12-15.** `scripts/*.mjs` run on Node >= 22.12 without bash, Python,
+jq or pnpm. Setup uses the `stellar` CLI (`--set-options`, `contract asset deploy`,
+`contract deploy`, `contract invoke`); the web demo uses `@stellar/stellar-sdk` 17.5
+`contract.Client.from` + `basicNodeSigner` with server-held testnet keys. No wallet
+needed by judges. Rationale: matches the most recent Full Orbit reference project
+(Guarded Feed) and keeps the demo one-click.
+
+## D-017 — Storage/TTL constants
+**Accepted 2026-12-15.** Persistent entries and contract instances extend TTL when
+below 1 day of ledgers (`17_280` at 5 s/ledger) up to 30 days (`518_400`), the same
+order of magnitude as Guarded Feed and the official token example. Rationale: active
+epochs/receipts stay alive through the demo; archival remains restorable by standard
+RPC tooling. Constants live in `unqueue-common`.
+
+## D-018 — Events
+**Accepted 2026-12-15.** `#[contractevent]` structs with key identifiers as `#[topic]`
+(epoch id, holder, owner, bid id, lp, receipt). Receipt token emits standard
+`soroban-token-sdk` SEP-41 events. No `sparse` subtleties: all event fields are
+non-void and explicitly declared.
+
+## D-019 — Git and reference hygiene
+**Accepted 2026-12-15.** `references/repos/` and `references/docs/` are gitignored;
+only `references/README.md` and `docs/SOURCES.md` are tracked so judges see what was
+consulted without vendoring third-party code. Upstream code is never copied; standard
+SEP-41 interface structure follows the official SDK example and SEP-41 spec with
+attribution in file headers.
+
+## D-020 — Error handling
+**Accepted 2026-12-15.** Contract errors are `#[contracterror]` enums with explicit
+`u32` codes (stable for scripts/UI error decoding). Arithmetic uses checked ops and
+`Option`-returning wide math mapped to errors; no silent wrapping. Every entrypoint
+doc comment lists auth, checks, effects and emitted events.
+
+## D-021 — Unverified items gate
+**Completed 2026-12-15.** The testnet setup, e2e and spike confirmed the classic-
+asset flag → SAC → authorize contract → freeze → clawback sequence,
+`set_authorized` before first balance, balance-delta transfer checks,
+`deploy_contract` receipt deployment and friendbot funding. The reproducible
+spike remains in the codebase as a regression/evidence tool.

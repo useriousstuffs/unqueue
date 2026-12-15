@@ -1,0 +1,28 @@
+# Reference material kept locally, not part of the submission source tree.
+references/repos/
+references/docs/
+
+# Rust build output
+/target/
+**/test_snapshots/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Generated public testnet deployment metadata (never commit demo state).
+/deployments/
+
+# Secrets and generated local env (testnet keys only; never commit)
+.env
+.env.*
+!.env.example
+deploy.env
+*.secret
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

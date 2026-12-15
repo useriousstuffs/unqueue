@@ -1,0 +1,19 @@
+{
+  "name": "unqueue",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "test": "node --test scripts/**/*.test.mjs",
+    "build:wasm": "stellar contract build",
+    "setup": "node scripts/setup.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "spike": "node scripts/spike.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}

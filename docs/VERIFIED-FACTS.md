@@ -1,0 +1,271 @@
+# Verified facts
+
+Facts below were checked on **2026-12-15** against local tool output, upstream
+repos pinned in [`SOURCES.md`](./SOURCES.md), or official docs saved under
+`references/docs/`. Each fact says how it was checked. **Unverified items are
+listed separately in §9 and must not be coded as assumptions.**
+
+Legend: ✅ checked directly · 📚 official docs/SEP · 🧪 repo-verified upstream
+usage.
+
+## 1. Local toolchain
+
+- ✅ `rustc 1.98.1 (48a229cea 2026-09-01)`, `cargo 1.98.1`, `rustup 1.29.1`.
+- ✅ `rustup target add wasm32v1-none` succeeded; installed targets:
+  `wasm32-unknown-unknown`, `wasm32v1-none`, `x86_64-pc-windows-msvc`.
+- ✅ `stellar 30.0.1` (`stellar-xdr 30.0.0`, `xdr 4f524bb`), installed through
+  winget package `Stellar.StellarCLI` 30.0.1 at
+  `C:\Program Files (x86)\Stellar CLI\stellar.exe`. Its directory was appended
+  to the user PATH on 2026-12-15; existing terminals need a restart or:
+  `$env:Path = "C:\Program Files (x86)\Stellar CLI;$env:Path"`.
+- ✅ `node v24.20.0`, `npm 11.19.0`, `git 2.55.0.windows.5`. No `pnpm`,
+  `python` or `jq`; do not write scripts that require them. Use Node ESM
+  (`.mjs`) for helper scripts so Windows and Linux CI behave the same.
+- ✅ crates.io current versions: `stellar-cli` 30.0.1 (2026-11-03),
+  `soroban-sdk` 30.0.0 (2026-11-24), `soroban-token-sdk` 30.0.0 (2026-11-24).
+- ✅ npm current: `@stellar/stellar-sdk` 17.5.0, engine `>=22.12.0`. The
+  Guarded Feed reference pins `"@stellar/stellar-sdk": "17.5.0"` and runs
+  `.mjs` scripts on Node `>=22`.
+
+## 2. Network endpoints (live checks)
+
+- ✅ RPC `https://soroban-testnet.stellar.org` — `getHealth` returned
+  `status: "healthy"`, `latestLedger: 6265816`; `getLatestLedger` returned
+  `protocolVersion: 30`; `oldestLedger` retention window 120,960 ledgers.
+- ✅ Horizon `https://horizon-testnet.stellar.org` — root returned
+  `horizon_version: 30.0.1-6f7cff39...`, `core_version: stellar-core 30.0.0`,
+  `network_passphrase: "Test SDF Network ; September 2015"`. (The root
+  response did not expose a `protocol_version` field; use RPC
+  `getLatestLedger.protocolVersion` for the protocol version.)
+- ✅ Friendbot: a bare GET to `https://friendbot.stellar.org` returns HTTP 400;
+  it expects `?addr=<G...>`. The JS SDK 17.x documents
+  `server.fundAddress(address)` which calls Friendbot and verifies the funding
+  transaction. Guarded Feed's scripts fund with
+  `fetch("https://friendbot.stellar.org?addr=" + publicKey)` and check `ok`.
+- ✅ Network passphrase: `Test SDF Network ; September 2015`
+  (`Networks.TESTNET` in the JS SDK).
+
+## 3. Classic asset access controls and the SAC
+
+From `references/docs/stellar-docs-control-asset-access.md` and
+`references/docs/stellar-docs-stellar-asset-contract.md` (both 📚):
+
+- Issuer account flags live on the **issuing account** via `set_options`:
+  - `AUTH_REQUIRED_FLAG` `0x1` — issuer must approve before an account can hold
+    the asset.
+  - `AUTH_REVOCABLE_FLAG` `0x2` — issuer can freeze by revoking authorization.
+  - `AUTH_CLAWBACK_ENABLED_FLAG` `0x8` — subsequent trustlines have clawback
+    enabled; requires revocable. For a contract balance, clawback is enabled
+    only if this flag was set when the balance was created.
+  - `AUTH_IMMUTABLE_FLAG` `0x4` — not used.
+- Issuer approval for classic accounts is the `SetTrustLineFlags` operation.
+  The CLI command is
+  `stellar tx new set-trustline-flags --trustor <G...> --asset CODE:ISSUER --set-authorize`
+  (or `--clear-authorize` to freeze).
+- For `Address::Contract` (📚 SAC doc):
+  - Balance and authorization state are stored in contract storage, 128-bit
+    balance; no classic trustline is needed.
+  - A balance is created when the contract is on the receiving end of a
+    successful transfer, **or when the admin sets the authorization state**.
+  - With `AUTH_REQUIRED` on the issuer, a contract must be explicitly authorized
+    with `set_authorized` before it can receive a balance.
+  - Revoking requires `AUTH_REVOCABLE`; clawback from a contract balance is
+    allowed only if `AUTH_CLAWBACK_ENABLED` was set when that balance was
+    created.
+- SAC interface (📚 `StellarAssetInterface` in SDK docs / SAC doc):
+  - `authorized(env, id: Address) -> bool` — "Returns true if `id` is
+    authorized to use its balance." No auth required (getter).
+  - `set_authorized(env, id: Address, authorize: bool)` — admin only; emits
+    `set_authorized` event.
+  - `clawback(env, from: Address, amount: i128)` — admin only, burns amount.
+  - `mint(to, amount)`, `burn(from, amount)`, `burn_from(spender, from, amount)`,
+    `transfer(from, to: MuxedAddress, amount)`, `transfer_from(spender, from, to, amount)`,
+    `approve(from, spender, amount, live_until_ledger)`, `balance(id)`,
+    `decimals()`, `name()`, `symbol()`, `trust(addr)`.
+  - `trust(addr)` is a no-op for C-addresses; for G-addresses it creates a
+    trustline when authorized by `addr` (CAP-73, Protocol 26+).
+- ✅ CLI flag names from `stellar tx new set-options --help` (30.0.1):
+  `--set-required`, `--set-revocable`, `--set-clawback-enabled`,
+  `--set-immutable`, `--clear-required`, `--clear-revocable`,
+  `--clear-immutable`, `--clear-clawback-enabled`.
+- ✅ CLI flag names from `stellar tx new set-trustline-flags --help` (30.0.1):
+  `--trustor <TRUSTOR> --asset <ASSET> [--set-authorize | --set-authorize-to-maintain-liabilities | --set-trustline-clawback-enabled | --clear-authorize | ...]`.
+- 🧪 Leontief's setup script uses the same live flow:
+  `stellar tx new set-options --set-required --set-revocable`,
+  `stellar contract asset deploy --asset LEOD:<issuer>`,
+  `stellar tx new change-trust --line ...`, and
+  `stellar contract invoke --id <SAC> --source <issuer> -- set_authorized --id <VAULT> --authorize true`.
+- ✅ CLI 30.0.1: `--fee` is deprecated in favour of `--inclusion-fee`;
+  `contract invoke --is-view` is deprecated in favour of `--send=no`.
+  `contract invoke` defaults to `--send=default` (sends if simulation has
+  ledger writes/events/auth, otherwise returns simulation result).
+
+## 4. Protocol 30 / CAP-88 and SDK 30
+
+- 📚 CAP-88 (`cap-0088.md`): ledger headers get millisecond `closeTimeMs`, but
+  **Soroban ledger timestamp (`ledger_timestamp` host function) returns the
+  whole-second `closeTime`**. Consecutive ledgers may observe the same
+  timestamp. Do not assume one ledger = one second; use seconds explicitly.
+  `env.ledger().timestamp()` is therefore a whole-second Unix timestamp
+  (`u64`), matching `Date.now() / 1000` from JS (floor).
+- 📚 SDK 30 migration guide (`_migrating`, docs.rs):
+  - Contracts using `soroban-sdk` v30 must be built with `stellar contract build`
+    from `stellar-cli` v30.0.0 or newer.
+  - `DeployerWithAddress::deploy_contract(executable, args)` and
+    `Deployer::update_current_contract(executable)` replace `deploy_v2` /
+    `update_current_contract_wasm`; `executable` is
+    `ContractExecutable::Wasm(hash)` or `ExternalRef`.
+  - `MuxedAddress` in `TokenInterface::transfer` may now be a contract address
+    with an id (CAP-84 W-addresses). `MuxedAddress::address()` returns the
+    underlying `Address`; `MuxedAddress::id()` returns `Option<u64>`.
+  - `#[contractevent]` events with map data omit void fields unless
+    `sparse = false`.
+  - Spec shaking is always on; `export = ...` arguments were removed in SDK 28.
+- 📚 SEP-41 v0.5.2 (`sep-0041.md`) interface implemented by the official
+  `soroban-examples/token` example with `soroban-token-sdk` 30.0.0:
+  `allowance`, `approve(from, spender, amount, live_until_ledger)`,
+  `balance`, `transfer(from, to: MuxedAddress, amount)`,
+  `transfer_from(spender, from, to, amount)`, `burn(from, amount)`,
+  `burn_from(spender, from, amount)`, `decimals`, `name`, `symbol`.
+  Events: `approve`, `transfer`, `burn`, `mint`, `clawback`.
+- 🧪 Official `soroban-examples/token` uses `soroban-token-sdk::events::*`
+  (`Transfer { from, to, to_muxed_id, amount }`, `MintWithAmountOnly { to, amount }`,
+  `Burn { from, amount }`, `Approve { from, spender, amount, live_until_ledger }`)
+  and `soroban_token_sdk::{metadata::TokenMetadata, TokenUtils}` for metadata.
+  It stores metadata/admin in instance storage, balances in persistent storage
+  with TTL bumps, and allowances in temporary storage.
+
+## 5. Rust/Soroban patterns verified in upstream code
+
+- 🧪 Workspace layout: root `Cargo.toml` with
+  `[workspace.dependencies] soroban-sdk = "30"`, members `contracts/*`;
+  contract crate `crate-type = ["cdylib", "rlib"]`, `doctest = false`,
+  `soroban-sdk` normal dependency and `soroban-sdk = { workspace = true, features = ["testutils"] }`
+  dev-dependency. Release profile:
+  `opt-level="z", overflow-checks=true, debug=0, strip="symbols", debug-assertions=false, panic="abort", codegen-units=1, lto=true`
+  (guarded-feed, soroban-examples/token).
+- 🧪 Tests register contracts through `Env::register(Contract, args)` and call
+  generated `*Client` methods; testutils `Address::generate(&env)`,
+  `e.register_stellar_asset_contract_v2(issuer)` returns a SAC wrapper with
+  `.address()`, `.issuer().set_flag(...)`, and
+  `StellarAssetClient::set_authorized(&addr, &bool)` / `mint(&to, &amount)`
+  (Leontief tests, Alloy tests, official token example).
+- 🧪 Deploying a token contract per batch from the vault (Octarine): the test
+  includes the compiled child wasm with
+  `include_bytes!("../../../target/wasm32v1-none/release/claim_token.wasm")`,
+  uploads via `env.deployer().upload_contract_wasm(WASM)`, and stores the hash;
+  **build Wasm before `cargo test`** (`stellar contract build` then
+  `cargo test`). Octarine's `Makefile` and Leontief's `justfile`/CI both do
+  this. We follow the same rule for our vault tests that deploy receipt wasm.
+- 🧪 TTL: `extend_ttl(threshold, extend_to)` extends an entry only if its
+  current TTL is below `threshold`, up to `extend_to`; instance
+  `extend_ttl(threshold, extend_to)` extends the whole instance (and instance
+  code). Guarded Feed uses `TTL_THRESHOLD = 17_280` (about one day of 5 s
+  ledgers) and `TTL_EXTEND = 518_400` (about 30 days); token example uses
+  `DAY_IN_LEDGERS = 17_280`, instance 7 days, balances 30 days.
+- 🧪 `#[contractevent]` structs with `#[topic]` fields publish via
+  `.publish(&e)`; tests can inspect `env.events().all()`.
+- 🧪 JS SDK 17.5 patterns (Guarded Feed scripts):
+  - `contract.Client.from({ contractId, rpcUrl, networkPassphrase, publicKey, ...contract.basicNodeSigner(keypair, passphrase) })`;
+  - calling a client method returns an assembled transaction; `await assembled.signAndSend()` returns `{ result, getTransactionResponse }` and the hash is `done.getTransactionResponse?.txHash`;
+  - `new rpc.Server(url).getLatestLedger()` returns `{ sequence }`;
+  - `Keypair.random()`, `Horizon.Server`, `TransactionBuilder`, `Operation.changeTrust`, `Asset`, `Networks.TESTNET`.
+- 📚 JS SDK 17.x helpers documented in `tools__sdks__js-sdk-helpers.md`:
+  `server.fundAddress(address)`, `server.queryContract(contractId, method, args)`,
+  `server.getAssetBalance(address, asset)`, `server.pollTransaction(hash, opts)`,
+  `Soroban.formatTokenAmount/parseTokenAmount`, `contract.Client.from(options)`,
+  `contract.Client.invoke(client, name, args, options)` (added 17.5.0).
+
+## 6. CLI cookbook facts
+
+- 📚 `stellar contract asset deploy --asset CODE:ISSUER --alias <name>` deploys
+  the asset's SAC; the issuer is the initial admin; anyone can deploy it.
+- 📚 `stellar contract build` builds all workspace packages with
+  `crate-type = ["cdylib"]` for wasm (default target `wasm32v1-none`), release
+  profile, optimizes by default; `--package <name>`, `--out-dir <dir>`,
+  `--locked` exist.
+- 📚 `stellar contract invoke --id <ID> --source <identity> --network testnet --send=yes -- <fn> --arg value`:
+  `u128`/`i128` take bare numeric literals; `bool` takes `true`/`false`;
+  `Address` accepts an identity alias or strkey; optional args may be omitted;
+  structs take JSON; enums with payloads take `{"Variant": ...}` JSON.
+- 📚 `stellar contract deploy --wasm <path> --source <identity> --network testnet -- --arg value`
+  runs the constructor (`__constructor`).
+- 📚 `stellar keys generate <name> [--network testnet --fund]`,
+  `stellar keys address <name>`, `stellar keys show <name>`;
+  `stellar network ls` shows `local`, `futurenet`, `mainnet`, `testnet`.
+
+## 7. Competitive / prior-art facts (repo-verified)
+
+- 🧪 Octarine Settlement (`stellar-rfq`) already has:
+  `contracts/redemption_vault` ("Batched RWA redemption with a tradeable claim
+  token per batch, AUTO through verified calls or MANUAL through an operator"),
+  `contracts/claim_token` (SEP-41, one per batch, optional holder gate),
+  `contracts/redemption_account`, `contracts/call_verifier`, timelocked
+  governance, optional `Settings.gate`, `strike_at_send`, oracle NAV floor,
+  manual/AUTO modes, fee up to 20%. Its docs list testnet demo transactions for
+  a tTBILL vault paying Circle USDC. It does **not** mention a discount bid
+  book, issuer `authorized(vault)` gating, or freeze/clawback shortfall
+  accounting. **Our code must not copy it; our README must acknowledge it.**
+- 🧪 Strata vault kit: request→priced→claimed async vault, non-transferable
+  claims, NAV oracle, identity/compliance contracts, operator-funded
+  redemptions, timelocks, extensive threat model/tests. Not a gated classic
+  asset permissionless exit market.
+- 🧪 Leontief: gated SEP-8 asset (auth-required + revocable), vault → `ld-share`
+  wrapper, fail-closed oracle adapter, Blend pool with whitelisted liquidators.
+  Gates liquidators instead of opening an exit market.
+- 🧪 Alloy: fund of RWAs, clawback-safe unit accounting, frozen-leg skipping,
+  NAV via RedStone/Reflector. A fund product, not an exit rail for other
+  issuers' gated assets.
+- 🧪 Guarded Feed: Full Orbit project started 2026-12-14; judge-facing README
+  layout, one-click testnet demo with server-funded accounts, 12 contract tests,
+  CI. Useful presentation benchmark.
+
+## 8. Product / protocol invariants we can rely on
+
+- Classic asset amounts are 7-decimal integers; SAC `decimals()` for classic
+  assets returns 7. Unqueue's receipt token uses the RWA's decimals and the book
+  scales prices by both tokens' decimals, so a non-7-decimal SEP-41 settlement
+  token still works mathematically. (Mock RWA and mock USDC are both classic
+  assets, 7 decimals.)
+- Soroban transactions are atomic: if any cross-contract call traps, all state
+  changes and transfers in that invocation revert.
+- `Address::Contract` authorization for a classic asset is readable by the
+  token contract itself through the SAC's `authorized(id)` getter.
+- ✅ Testnet spike on 2026-12-15 verified the complete gated-asset control path:
+  the issuer flags were set, a holder transferred mock `UNQRWA` into the vault,
+  `authorized(vault)` read `true`, freezing the vault made `authorized(vault)`
+  read `false`, and the vault's real `fund_epoch` outgoing transfer failed while
+  frozen. Re-authorization then allowed clawback from the contract balance. See
+  `docs/TESTNET-EVIDENCE.md` spike transactions `78514db8...`, `98b4b880...`
+  and `882429fa...`.
+- ✅ The testnet e2e used real signatures (not `mock_all_auths`) for holder
+  `request`, LP `post_bid`, holder `fill`, and vault `fund_epoch`; the nested
+  receipt/token authorization paths succeeded. Evidence is in the E2E section
+  of `docs/TESTNET-EVIDENCE.md`.
+- ✅ `open_epoch` live-deployed receipt Wasm through the vault's deterministic
+  `env.deployer().with_current_contract(...).deploy_contract(...)` path; the
+  resulting receipt address and lifecycle transaction are recorded in the E2E
+  evidence. Setup also confirmed Stellar CLI friendbot funding for all demo
+  identities.
+
+## 9. Remaining verification items
+
+These are intentionally **not** in code yet. The spike script records tx hashes
+in `docs/TESTNET-EVIDENCE.md` and then each item moves to the sections above.
+
+1. Confirm exact JS SDK 17.5.0 constant names for issuer flags if setup ever
+   moves from CLI to SDK (`AuthRequiredFlag`, `AuthRevocableFlag`,
+   `AuthClawbackEnabledFlag` — last one unverified).
+
+## 10. Style rules derived from the above
+
+- Never call `env.ledger().timestamp()` expecting milliseconds; it is whole
+  seconds by CAP-88.
+- Never assume a ledger is one second; use timestamps or ledger sequence
+  explicitly (allowance expiry uses ledger sequence per SEP-41).
+- Use `stellar contract build` (not plain `cargo build`) before deploying or
+  before tests that include child wasm. CI installs `stellar-cli` v30.0.1.
+- Use checked arithmetic with explicit rounding helpers; document rounding
+  direction in `ARCHITECTURE.md`.
+- Do not introduce Python, bash-only, `jq` or `pnpm` requirements. Node `.mjs`
+  + PowerShell-compatible scripts (or cross-platform Node scripts) only.

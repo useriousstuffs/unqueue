@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = [
+  "contracts/common",
+  "contracts/epoch-receipt",
+  "contracts/redemption-vault",
+  "contracts/discount-book",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = "30.0.0"
+soroban-token-sdk = "30.0.0"
+unqueue-common = { path = "contracts/common" }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# Logging-friendly release profile used for debugging only.
+[profile.release-with-logs]
+inherits = "release"
+debug-assertions = true
