@@ -82,10 +82,11 @@ function renderNav(epochs = [], nav = {}) {
   const range = Math.max(max - min, .04);
   const top = max + range;
   const bottom = Math.max(0, min - range);
-  const width = 760;
-  const height = 218;
-  const padX = 18;
-  const padY = 18;
+  const paddingBottom = parseFloat(getComputedStyle(chart).paddingBottom) || 0;
+  const width = Math.max(280, Math.round(chart.clientWidth) || 760);
+  const height = Math.max(150, Math.round(chart.clientHeight - paddingBottom) || 218);
+  const padX = width < 420 ? 14 : 20;
+  const padY = 16;
   const plotHeight = height - padY * 2;
   const epochNumbers = points.map((point) => Number(point.epoch)).filter(Number.isFinite);
   const firstEpoch = Math.min(...epochNumbers);
@@ -109,9 +110,9 @@ function renderNav(epochs = [], nav = {}) {
     const y = padY + index * (plotHeight / 4);
     return `<line class="chart-grid-line" x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}"/>`;
   }).join('');
-  const baseline = 1 >= bottom && 1 <= top ? `<line class="chart-baseline" x1="${padX}" y1="${yFor(1)}" x2="${width - padX}" y2="${yFor(1)}"/><text class="chart-baseline-label" x="${padX + 7}" y="${yFor(1) - 7}">PAR</text>` : '';
+  const baseline = 1 >= bottom && 1 <= top ? `<line class="chart-baseline" x1="${padX}" y1="${yFor(1)}" x2="${width - padX}" y2="${yFor(1)}"/><text class="chart-baseline-label" x="${padX + 6}" y="${yFor(1) - 7}">PAR · 1.00</text>` : '';
   const dots = coordinates.map((point, index) => `<g class="chart-point ${index === coordinates.length - 1 ? 'latest' : ''}" tabindex="0"><circle class="chart-point-halo" cx="${point.x}" cy="${point.y}" r="${index === coordinates.length - 1 ? 9 : 5}"/><circle class="chart-point-core" cx="${point.x}" cy="${point.y}" r="${index === coordinates.length - 1 ? 3.5 : 2.5}"/><title>${navAmount(point.value)} USDC / RWA · Epoch ${escapeHTML(point.epoch)} · ${date(point.time)}</title></g>`).join('');
-  const latestLabel = `<text class="chart-latest-label" x="${Math.min(width - padX - 5, coordinates.at(-1).x)}" y="${Math.max(14, coordinates.at(-1).y - 15)}" text-anchor="end">LATEST · ${navAmount(points.at(-1).value)}</text>`;
+  const latestLabel = `<text class="chart-latest-label" x="${Math.min(width - padX - 2, coordinates.at(-1).x)}" y="${Math.max(13, coordinates.at(-1).y - 16)}" text-anchor="end">Latest · ${navAmount(points.at(-1).value)} USDC</text>`;
   chart.innerHTML = `<svg class="nav-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Net asset value attestations. Current value ${navAmount(points.at(-1).value)} USDC per RWA"><defs><filter id="nav-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${grid}${gaps}${baseline}${segments}${dots}${latestLabel}</svg>`;
   const axisValues = [top, (top + bottom) / 2, bottom];
   $('#nav-axis').innerHTML = axisValues.map((value) => `<span>${value.toFixed(2)}</span>`).join('');
@@ -151,15 +152,56 @@ function renderBook(book = {}) {
   $('#bid-table').innerHTML = active.length ? active.map((bid) => `<tr><td><strong>${escapeHTML(address(bid.marketReceipt ?? bid.receipt))}</strong></td><td>${(Number(bid.price_bps) / 100).toFixed(2)}%</td><td>${amount(bid.usdc_remaining)} USDC</td><td>${escapeHTML(address(bid.lp))}</td></tr>`).join('') : `<tr><td colspan="4"><div class="book-empty"><span class="book-empty-mark">≋</span><div><strong>No active bids</strong><p>${markets.length ? `${markets.length} receipt market${markets.length === 1 ? '' : 's'} registered, waiting for escrowed liquidity.` : 'Receipt markets appear here when the vault registers them.'}</p></div></div></td></tr>`;
 }
 
+function shortHash(hash) { const text = String(hash ?? ''); return text ? `${text.slice(0, 8)}…${text.slice(-6)}` : ''; }
+
+function runStamp(run) {
+  const value = run?.finishedAt ?? run?.startedAt;
+  if (!value) return '—';
+  return new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function runDuration(run) {
+  if (!run?.startedAt || !run?.finishedAt) return '';
+  const seconds = Math.round((new Date(run.finishedAt) - new Date(run.startedAt)) / 1000);
+  if (!Number.isFinite(seconds) || seconds < 0) return '';
+  return seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`;
+}
+
 function renderFeed(run) {
   const feed = $('#feed');
-  if (!run?.steps?.length) { feed.innerHTML = '<div class="empty-state" style="padding-left:27px">Scenario transactions will appear here with explorer links.</div>'; return; }
-  feed.innerHTML = run.steps.slice().reverse().map((step) => {
-    const failed = step.ok === false;
-    const detail = step.expectedFailure ? `Expected ${step.expectedFailure.name} (#${step.expectedFailure.code})` : failed ? step.error?.message ?? 'Failed' : step.hash ? 'Confirmed on Stellar testnet' : 'On-chain read';
-    const link = /^https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[a-f0-9]{64}$/i.test(step.explorer ?? '') ? `<a href="${escapeHTML(step.explorer)}" target="_blank" rel="noreferrer">view tx ↗</a>` : '';
-    return `<div class="feed-row ${failed ? 'feed-fail' : ''}"><span class="feed-check">${failed ? '×' : '✓'}</span><div class="feed-label">${escapeHTML(step.label)}<small>${escapeHTML(detail)}</small></div>${link}</div>`;
+  const meta = $('#feed-meta');
+  if (!run?.steps?.length) {
+    if (meta) meta.innerHTML = '<span class="data-badge">TESTNET</span>';
+    feed.innerHTML = '<div class="feed-empty"><span class="feed-empty-mark">≡</span><div><strong>No run recorded yet</strong><p>Run a scenario above to write its step-by-step proof here.</p></div></div>';
+    return;
+  }
+  const title = scenarioMeta[run.scenario]?.title ?? run.scenario ?? 'Scenario';
+  const confirmed = run.steps.filter((step) => step.ok !== false && !step.expectedFailure).length;
+  const expected = run.steps.filter((step) => step.expectedFailure).length;
+  const failed = run.steps.filter((step) => step.ok === false).length;
+  if (meta) meta.innerHTML = `<span class="feed-meta-run">${escapeHTML(title)} · ${escapeHTML(runStamp(run))}</span><span class="data-badge">TESTNET</span>`;
+  const stats = [
+    `${run.steps.length} step${run.steps.length === 1 ? '' : 's'}`,
+    `${confirmed} confirmed`,
+    expected ? `${expected} expected rejection${expected === 1 ? '' : 's'}` : '',
+    failed ? `${failed} failed` : '',
+    runDuration(run),
+  ].filter(Boolean);
+  const rows = run.steps.map((step, index) => {
+    const kind = step.ok === false ? 'failed' : step.expectedFailure ? 'expected' : 'confirmed';
+    const mark = kind === 'failed' ? '×' : kind === 'expected' ? '◇' : '✓';
+    const detail = kind === 'failed'
+      ? step.error?.message ?? 'Transaction failed'
+      : kind === 'expected'
+        ? `Expected ${step.expectedFailure.name} (#${step.expectedFailure.code}) · rejection is the proof`
+        : step.hash ? 'Confirmed on Stellar testnet' : 'On-chain read';
+    const explorer = /^https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[a-f0-9]{64}$/i.test(step.explorer ?? '') ? step.explorer : null;
+    const link = explorer
+      ? `<a class="feed-link" href="${escapeHTML(explorer)}" target="_blank" rel="noreferrer">${escapeHTML(shortHash(step.hash))} <b>↗</b></a>`
+      : `<span class="feed-link feed-read">${step.hash ? escapeHTML(shortHash(step.hash)) : 'READ'}</span>`;
+    return `<div class="feed-step ${kind}"><span class="feed-index">${String(index + 1).padStart(2, '0')}</span><span class="feed-mark">${mark}</span><div class="feed-label">${escapeHTML(step.label)}<small>${escapeHTML(detail)}</small></div>${link}</div>`;
   }).join('');
+  feed.innerHTML = `<div class="feed-run"><span class="feed-run-stats">${stats.map((item) => `<span>${escapeHTML(item)}</span>`).join('')}</span></div><div class="feed-steps">${rows}</div>`;
 }
 
 const scenarioMeta = {
@@ -229,7 +271,10 @@ function renderScenarioPanel(name, state = 'empty', run = null, error = '') {
   panel.innerHTML = `<div class="run-panel-head"><div><span class="panel-label">${failed ? 'STOPPED' : 'COMPLETED'} / ${escapeHTML(meta.title.toUpperCase())}</span><h3>${failed ? 'Scenario stopped' : `${escapeHTML(meta.title)} verified`}</h3><p>${escapeHTML(meta.description)}</p></div><span class="${failed ? 'run-failed' : 'run-complete'}"><i>${failed ? '×' : '✓'}</i> ${failed ? 'CHECK ERROR' : 'PUBLIC PROOF'}</span></div><div class="run-stages">${stageRows}</div>${failed ? `<div class="run-error">${escapeHTML(error)}</div>` : `<div class="run-result"><strong>${passed} protocol step${passed === 1 ? '' : 's'} returned</strong><a href="#activity">View transaction evidence <b>→</b></a></div>`}`;
 }
 
+let lastState = null;
+
 function render(state) {
+  lastState = state;
   $('#network-name').textContent = String(state.network ?? 'testnet').toUpperCase();
   const open = state.openEpochId !== null && state.openEpochId !== undefined && Number(state.openEpochId) !== 0;
   $('#vault-status').textContent = state.paused ? 'Paused' : open ? 'Epoch open' : 'Accepting';
@@ -268,3 +313,8 @@ document.querySelectorAll('[data-copy]').forEach((button) => button.addEventList
 $('#refresh-button').addEventListener('click', async () => { $('#refresh-label').textContent = 'SYNCING'; $('#refresh-button svg').style.transform = 'rotate(180deg)'; await loadState(); $('#refresh-label').textContent = 'LIVE'; $('#refresh-button svg').style.transform = ''; });
 loadState();
 setInterval(loadState, 30_000);
+let navResizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(navResizeTimer);
+  navResizeTimer = setTimeout(() => { if (lastState) renderNav(lastState.epochs, lastState.nav); }, 120);
+});
