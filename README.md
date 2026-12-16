@@ -17,8 +17,9 @@ liquid and priceable.
 > **Status:** working testnet build for Stellar Hacks: Full Orbit. The contracts are
 > deployed on Stellar testnet, all five guided scenarios are verified live, and the
 > no-wallet Exit Clearing House UI is live at
-> [unqueue-one.vercel.app](https://unqueue-one.vercel.app/). See [live testnet
-> deployment](#live-testnet-deployment) and [transaction
+> [unqueue-one.vercel.app](https://unqueue-one.vercel.app/). The same page hosts a
+> ten-step [guided sandbox](#hosted-guided-sandbox) with per-visitor contracts. See
+> [live testnet deployment](#live-testnet-deployment) and [transaction
 > evidence](docs/TESTNET-EVIDENCE.md).
 
 ## The problem
@@ -206,6 +207,83 @@ Scenarios run serially with a 10-second per-client cooldown (configurable via
 server also appends its public transaction log to
 [`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md).
 
+### Hosted guided sandbox
+
+The same page also runs a hosted, no-wallet sandbox that gives each visitor an
+isolated vault and discount book on testnet. Holder and LP keys are generated in the
+browser with WebCrypto Ed25519 and stored only in that browser's `localStorage`;
+server-held admin, issuer-agent and issuer roles come from four of the six
+`DEMO_*_SECRET` variables. No secret is written to the repository, returned by the
+API, logged, or embedded in the session token.
+
+The browser uses three route patterns (`cache-control: no-store`):
+
+| Method and path | Auth | Purpose |
+|---|---|---|
+| `GET /api/sandbox/state` | none | Readiness meta: `ready`, per-role `secrets` status, the ten `steps`, fixed `amounts`, `cutoffSeconds`, `ttlSeconds`, `explorer` |
+| `GET /api/sandbox/state` | `x-unqueue-sandbox-token` | Session `session`, on-chain `snapshot` (balances, epoch, NAV, book) and derived `progress` |
+| `POST /api/sandbox/session` | JSON `{ holderSecret, lpSecret }` | Fund the two throwaway accounts, authorize trustlines, deploy a fresh vault and book from the committed Wasm hashes, mint mock assets, and return the session token |
+| `POST /api/sandbox/step/:name` | `x-unqueue-sandbox-token` plus `holderSecret` or `lpSecret` for holder/LP steps | Run one guided step; return the new snapshot, progress and transaction links |
+
+The session token is a base64url payload (`v`, `vault`, `book`, `holder`, `lp`, `iat`,
+`exp`) plus an HMAC-SHA256 signature keyed from `DEMO_ADMIN_SECRET` and
+`DEMO_AGENT_SECRET`. It identifies public keys and contract IDs only; it contains no
+key material. Every read re-queries testnet, so the server keeps no session store and
+the same code runs as a Vercel function.
+
+The ten guided steps, in order:
+
+| # | Step (`data-sandbox-step`) | Signer | Effect |
+|---|---|---|---|
+| 1 | `open-epoch` | server (`issuer_agent`) | Open epoch 1 with a 100 UNQRWA cap and a 45 s deposit cutoff |
+| 2 | `deposit` | your holder key | Lock 10 mock UNQRWA; mint 10 epoch receipts 1:1 |
+| 3 | `register-receipt` | server (`admin`) | Register the epoch receipt in this session's book |
+| 4 | `post-bid` | your LP key | Escrow 0.9 mock UNQUSD for 1 receipt at 90% of par |
+| 5 | `fill` | your holder key | Sell 1 receipt for 0.9 UNQUSD; keep 9 receipts |
+| 6 | `close-epoch` | server (`admin`) | Close epoch 1 after the deposit cutoff |
+| 7 | `attest-nav` | server (`issuer_agent`) | Attest NAV 1.00 UNQUSD per UNQRWA |
+| 8 | `fund-epoch` | server (`issuer_agent`) | Fund 10 UNQUSD for 10 receipts |
+| 9 | `holder-claim` | your holder key | Burn 9 receipts; receive 9.00 UNQUSD |
+| 10 | `lp-claim` | your LP key | Burn 1 receipt; receive 1.00 UNQUSD and settle the epoch |
+
+Final balances, in 7-decimal base units:
+
+| Account | UNQRWA | UNQUSD | Receipts |
+|---|---|---|---|
+| Holder | 0 (`0`) | 9.90 (`99000000`) | 0 (`0`) |
+| LP | — | 10.10 (`101000000`) | 0 (`0`) |
+| Vault | 0 (`0`) | 0 (`0`) | — |
+| Book escrow | — | 0 (`0`) | — |
+
+Defaults: `DEMO_SANDBOX_CUTOFF_SECONDS=45` (deposit window from `open_epoch`),
+`DEMO_SANDBOX_TTL_SECONDS=1800` (session token lifetime) and
+`DEMO_SANDBOX_COOLDOWN_MS=60000` (one new session per client per minute). Out-of-order
+actions return 409 with `details.status` set to `locked`, `done`, `waiting` or
+`expired`; a waiting `close-epoch` also sets `retry-after`. Missing or invalid tokens
+return 401, a holder/LP secret that does not match the token returns 403, unknown steps
+return 404, on-chain rejections return 422 with the contract name and stable code (for
+example `Slippage (#11)`), and expired sessions return 410.
+
+Hosted requirements are the six Vercel variables listed in [Deploy on
+Vercel](#deploy-on-vercel): `DEMO_ADMIN_SECRET`, `DEMO_AGENT_SECRET`,
+`DEMO_HOLDER_SECRET`, `DEMO_LP_SECRET`, `DEMO_RWA_ISSUER_SECRET` and
+`DEMO_USDC_ISSUER_SECRET`. Sandbox setup signs with admin, agent, `rwaIssuer` and
+`usdcIssuer`; the environment `holder` and `lp` keys are still used by the stress
+tests. The three Wasm hashes in `config/testnet.mjs` must be present, but Vercel runs
+no build step.
+
+Local verification on **2026-12-17** started `PORT=8091 node web/server.mjs` with the
+six keys loaded from the local Stellar CLI identities and drove the real UI through
+all ten steps in Chromium. The run reached 10/10 with the balances above, 24
+transaction rows (14 setup + 10 steps) with full
+`stellar.expert/explorer/testnet/tx/...` links, explorer links for the holder, LP,
+vault and book, epoch status `Settled`, and no console errors. A separate Node probe
+against a second local instance with a 180 s cutoff (so the pre-cutoff condition is
+deterministic) confirmed the endpoint behavior listed above, including the `close-epoch`
+409 with `retry-after`; the default 45 s meta was read from the 8091 instance. See
+[`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) §14 and
+[`docs/DECISIONS.md`](docs/DECISIONS.md) D-024.
+
 ### Deploy on Vercel
 
 The repository is ready for a plain GitHub import and is deployed at
@@ -328,7 +406,7 @@ full comparison is in [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md).
 | Document | What it covers |
 |---|---|
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Actors, contracts, storage, entrypoints, authorization, invariants |
-| [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) | Protocol, SDK, CLI, demo, and deployment facts checked before use |
+| [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) | Protocol, SDK, CLI, demo, sandbox, and deployment facts checked before use |
 | [`docs/SOURCES.md`](docs/SOURCES.md) | Pinned toolchain versions, official docs, reference repos |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Product and engineering decisions with rationale |
 | [`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md) | Contract IDs and transaction hashes |

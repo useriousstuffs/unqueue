@@ -528,3 +528,118 @@ has no wallet requirement and runs scripted scenarios with tx links:
 Deployment addresses and tx hashes from each run are shown on the page and, on the local
 server, recorded in `docs/TESTNET-EVIDENCE.md` for the submitted deployment. See
 `DECISIONS.md` D-022 (UI) and D-023 (Vercel deployment).
+
+## 12. Hosted guided sandbox
+
+The sandbox is a second entry path on the same page, not a protocol change: every
+action calls the same vault, book and receipt contracts with the same entrypoints.
+It exists so a reviewer can run a complete epoch without installing a wallet, while
+keeping each visitor's contracts isolated from the shared demo deployment.
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (no wallet)"]
+    Keys["sandbox-keys.js<br/>WebCrypto Ed25519"]
+    UI["sandbox.js<br/>step buttons + polling"]
+    Store[("localStorage<br/>session token + throwaway secrets")]
+  end
+
+  subgraph Server["Stateless server"]
+    API["demo-api.mjs<br/>sandbox routes"]
+    Core["sandbox-core.mjs<br/>step gate + HMAC token"]
+    Chain["sandbox-chain.mjs<br/>SDK adapter"]
+  end
+
+  subgraph Testnet["Stellar testnet"]
+    Vault["Session vault<br/>fresh per visitor"]
+    Book["Session book<br/>fresh per visitor"]
+    Assets["Shared mock UNQRWA / UNQUSD"]
+  end
+
+  Keys --> UI
+  UI <--> Store
+  UI -->|"POST session / step<br/>x-unqueue-sandbox-token"| API
+  API --> Core
+  Core --> Chain
+  Chain -->|"deploy, trustlines, mints, invoke"| Vault
+  Chain --> Book
+  Chain --> Assets
+  Chain -->|"read snapshot on every request"| Vault
+```
+
+### 12.1 Modules
+
+| Module | Runtime | Responsibility |
+|---|---|---|
+| `web/sandbox-core.mjs` | server | `SANDBOX_STEPS` and `SANDBOX_AMOUNTS`; readiness and secret status; HMAC session-token codec; `deriveStepStates` / `deriveProgress`; `runStep` gating; contract-error decoding; `SandboxError` status codes |
+| `web/sandbox-chain.mjs` | server | Stellar testnet adapter: per-session vault/book deployment from Wasm hashes, Friendbot funding, trustlines and issuer authorization, mock mints, role- and holder-signed transactions, and `readState` |
+| `web/public/sandbox.js` | browser | The guided UI: start/refresh controls, ten step buttons, balances, epoch panel, transaction feed, localStorage record, 5 s polling and live countdowns |
+| `web/public/sandbox-keys.js` | browser | WebCrypto Ed25519 key generation and StrKey encoding (version byte, base32, CRC16-XModem) |
+
+`web/demo-api.mjs` owns the HTTP routes and error shaping; `web/server.mjs` adds the
+sandbox to the local adapter and serves the static files; `api/demo.mjs` exposes the
+same routes through Vercel rewrites. The three Wasm hashes in `config/testnet.mjs`
+are the only build artifacts the sandbox needs at runtime.
+
+### 12.2 Session lifecycle
+
+1. **Provision.** The browser generates throwaway holder and LP keypairs and sends
+   their secrets to `POST /api/sandbox/session`. The server checks that all four
+   role secrets are present, that both keys parse and differ, funds both accounts
+   through Friendbot, creates the UNQRWA/UNQUSD trustlines, authorizes them with the
+   mock issuers, deploys a vault and a book from the committed Wasm hashes, and mints
+   10 UNQRWA to the holder plus 10 UNQUSD each to the LP and the shared agent.
+2. **Identify.** The server returns an HMAC-signed token containing only `v`, `vault`,
+   `book`, `holder`, `lp`, `iat` and `exp`, together with the first on-chain snapshot
+   and setup transaction links. The holder/LP secrets stay in the browser.
+3. **Read.** Every `GET /api/sandbox/state` with the token re-queries the session's
+   vault, book, receipt and mock-asset balances. There is no server-side session
+   store, so a cold serverless instance answers from chain state.
+4. **Gate.** `runStep` re-derives the step states before signing. It rejects a done
+   step, a step whose predecessors are incomplete, a step before its cutoff, and an
+   expired deposit window with 409; it rejects a holder/LP secret that does not match
+   the token with 403; it decodes on-chain failures to 422 with the stable contract
+   error name and code. Holder/LP steps sign with the browser key; admin, agent and
+   issuer steps use the environment keys.
+5. **Settle.** The tenth step burns the last receipt, the vault marks the epoch
+   `Settled`, and the UI's derived progress reports 10/10 complete.
+
+### 12.3 API routes
+
+All sandbox responses are JSON with `cache-control: no-store` and
+`access-control-allow-origin: *`; the session token travels in
+`x-unqueue-sandbox-token`, never in a query string.
+
+| Method and path | Auth | Response |
+|---|---|---|
+| `GET /api/sandbox/state` | none | Readiness meta: `ready`, per-role `secrets`, `steps`, `amounts`, `cutoffSeconds`, `ttlSeconds`, `explorer` |
+| `GET /api/sandbox/state` | token | `session`, on-chain `snapshot`, derived `progress`, plus the meta fields |
+| `POST /api/sandbox/session` | JSON `{ holderSecret, lpSecret }` | `token`, `session`, `snapshot`, `progress`, setup `txs`; 400 for a missing or invalid key, 500 for missing server roles, 429 for the per-client cooldown |
+| `POST /api/sandbox/step/:name` | token, plus `holderSecret` or `lpSecret` for holder/LP steps | Updated `snapshot`, `progress`, `step` and `txs`; 401 missing/invalid token, 403 wrong step key, 404 unknown step, 409 locked/done/waiting/expired, 410 expired session, 422 contract rejection |
+
+`locked`, `done`, `waiting` and `expired` are returned with `details.status`; a
+waiting `close-epoch` also carries `details.retryAfterMs` and a `retry-after` header.
+The browser uses those fields to keep the countdown, refresh when the cutoff passes,
+and offer a fresh sandbox after expiry.
+
+### 12.4 Security and deployment boundaries
+
+- The server has the holder/LP secrets only inside a step request and only for the
+  duration of signing; it never logs, stores, or returns them. The token contains
+  public keys and contract IDs, so a leaked token cannot move value outside the
+  contract's own rules.
+- The HMAC key is derived from existing `DEMO_ADMIN_SECRET` and `DEMO_AGENT_SECRET`
+  values; the sandbox adds no new secret name. Token lifetime defaults to 1800 s, and
+  the deposit cutoff defaults to 45 s.
+- Readiness is public but reports only `valid`, `missing` or `invalid` per role. A
+  missing role fails the session or step before any chain call, with the environment
+  variable name in the error.
+- The route is unauthenticated and spends throwaway testnet keys, bounded by
+  `DEMO_SANDBOX_COOLDOWN_MS` per client. The cooldown and rate map live per warm
+  instance on Vercel; there is no distributed lock. Hosted use requires the six
+  `DEMO_*_SECRET` variables and a redeploy, and the function does not append evidence
+  to the repository.
+- Provisioning is real testnet traffic (Friendbot, Horizon, RPC). It is demo-only and
+  has no real-world value; the shared mock issuers are throwaway keys.
+
+See `DECISIONS.md` D-024 and `VERIFIED-FACTS.md` §14.

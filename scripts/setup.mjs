@@ -12,7 +12,8 @@
 //   ADMIN_IDENTITY, AGENT_IDENTITY, REDEMPTION_IDENTITY, HOLDER_IDENTITY,
 //   LP_IDENTITY, RWA_ISSUER_IDENTITY, USDC_ISSUER_IDENTITY
 
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -180,6 +181,12 @@ const config = JSON.stringify({
 });
 const vault = deploy('vault deployment', 'target/wasm32v1-none/release/redemption_vault.wasm', names.admin, ['--config', config]);
 const book = deploy('book deployment', 'target/wasm32v1-none/release/discount_book.wasm', names.admin, ['--usdc', usdcSac, '--registrar', address.admin]);
+const vaultWasm = createHash('sha256')
+  .update(await readFile(path.join(root, 'target', 'wasm32v1-none', 'release', 'redemption_vault.wasm')))
+  .digest('hex');
+const bookWasm = createHash('sha256')
+  .update(await readFile(path.join(root, 'target', 'wasm32v1-none', 'release', 'discount_book.wasm')))
+  .digest('hex');
 
 invoke('authorize RWA vault', rwaSac, names.rwaIssuer, 'set_authorized', '--id', vault, '--authorize', 'true');
 invoke('authorize USDC book', usdcSac, names.usdcIssuer, 'set_authorized', '--id', book, '--authorize', 'true');
@@ -197,7 +204,7 @@ const deployment = {
     rwa: { code: rwaCode, issuer: address.rwaIssuer, asset: rwaAsset, sac: rwaSac, decimals: 7 },
     usdc: { code: usdcCode, issuer: address.usdcIssuer, asset: usdcAsset, sac: usdcSac, decimals: 7 },
   },
-  contracts: { vault, book, receiptWasm },
+  contracts: { vault, book, receiptWasm, vaultWasm, bookWasm },
   accounts: address,
   identities: names,
   transactions: records,

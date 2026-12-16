@@ -19,6 +19,18 @@
       "destination": "/api/demo?__route=scenario&__scenario=:__scenario"
     },
     {
+      "source": "/api/sandbox/state",
+      "destination": "/api/demo?__route=sandbox-state"
+    },
+    {
+      "source": "/api/sandbox/session",
+      "destination": "/api/demo?__route=sandbox-session"
+    },
+    {
+      "source": "/api/sandbox/step/:__step",
+      "destination": "/api/demo?__route=sandbox-step&__step=:__step"
+    },
+    {
       "source": "/healthz",
       "destination": "/api/demo?__route=healthz"
     }
@@ -75,6 +87,24 @@
     },
     {
       "source": "/styles.css",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/sandbox.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/sandbox-keys.js",
       "headers": [
         {
           "key": "Cache-Control",

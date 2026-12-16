@@ -203,3 +203,38 @@ Deployment transaction hashes:
 - PASS Restore vault authorization — tx `b89cdac4ac76fd894210ca36fde839d232b49a555233ad4a04b0228d1267c7d3` (https://stellar.expert/explorer/testnet/tx/b89cdac4ac76fd894210ca36fde839d232b49a555233ad4a04b0228d1267c7d3)
 - PASS Request after re-authorization — tx `624c5a80a8793e70185947d90fecdeeeb18ae9e266e06d5e66b3423f6b258fd4` (https://stellar.expert/explorer/testnet/tx/624c5a80a8793e70185947d90fecdeeeb18ae9e266e06d5e66b3423f6b258fd4)
 - PASS Close epoch — tx `6221709a96e217f8f4b0acc7b47e5b77cb27d245161fce08b41e298eb2a29c70` (https://stellar.expert/explorer/testnet/tx/6221709a96e217f8f4b0acc7b47e5b77cb27d245161fce08b41e298eb2a29c70)
+
+### Guided sandbox 2026-12-16T21:23:42.000Z
+
+A fresh per-visitor vault and discount book, provisioned from the committed Wasm
+hashes, then driven through the ten-step UI. Holder and LP keys were generated in
+the browser and are not recorded here.
+
+- Vault: `CCKHWJWLX6UQTIR55FZO7XQJ2HGVZ3F5NDT45GSMZXWK7AQJKAMO7O4G`; book: `CCKXNRPGWQT6GG3YLKPDGGZRBFYDSWYSHMQF7QZL7AG3HJPKMG4SSTXM`
+- Holder: `GDITUYRUA7RR2SL3DOVYPZZYPBQYXP4AXDWZUGTEDEK3NMU6LMROEMUE`; LP: `GBLTDRBRGE4FO742XVSTNPHF3AGL2HRLPRNPRIKXXG65TA5ESFDVRDNG`
+- Setup (14 transactions):
+  - Fund holder XLM — tx `cea3ed95df222d2e393a7f4bac65621e36dfc275f68eba45949d3326887ee52c`
+  - Fund LP XLM — tx `b2299cf9f58e871f1b378b7ad7f5a66ba3eab9c045f1a7b0706041339e6834d3`
+  - Holder trustlines UNQRWA + UNQUSD — tx `cf1d412a41c562804bc3e868a6e0081f780c41969a35871de720bf5a91ca48f0`
+  - LP trustline UNQUSD — tx `622047cb568684d432e3bcbef2bf8741d7d305ce22b1e94ef2e3a378fa48ee66`
+  - Authorize holder UNQRWA trustline — tx `32f3f06bbf53f10a1fe9b1dd8791e06767d9877a286fecc50ad292ea8fb0b631`
+  - Authorize holder + LP UNQUSD trustlines — tx `3cc7642f597324e40a9de365b8c552036bd69d4945e3d34e8a59fd281004b5d6`
+  - Deploy session vault — tx `4600cd2327464366899e9a6c208d3a992d801e3b578cb1a5fddbe73a5611e4ff`
+  - Deploy session book — tx `e990c81ae322c30994e61d070cbf2f17fd6bc12a1c8f50acb783e784663f6632`
+  - Authorize vault in UNQRWA SAC — tx `93c80590578abc35e7fdfe5031f8474fe8879e9ee6c990a3c983d06ac78d0eda`
+  - Authorize vault in UNQUSD SAC — tx `d913b03969bcaa26051f27a0bc5faa0986ebaeb749c29917683febac7f0ac12c`
+  - Authorize book in UNQUSD SAC — tx `f0b3c64be9be9fc21c1ff90404c384946d55a4bf3468499bdfe6ed84c1d2977e`
+  - Mint 10 mock UNQRWA to holder — tx `88eab2d1ee4bea780d69e313121c495e641cfc078b53918c84bee664332a5e47`
+  - Mint 10 mock UNQUSD to LP — tx `5bcdf53f1566f260c0e6b274246f5c633c036877f5340ef973b42e5b4e5452ff`
+  - Mint 10 mock UNQUSD to agent — tx `843641f08591be29d739c019807104d4cd3ef2f035557cc7d8c4623129296497`
+- PASS Open epoch — tx `5b66a14d5a50a679be8215ee83951f9b5059242b574b5e3bffcd72331b209b25` (https://stellar.expert/explorer/testnet/tx/5b66a14d5a50a679be8215ee83951f9b5059242b574b5e3bffcd72331b209b25)
+- PASS Deposit 10 UNQRWA — tx `10ff8f075bcc0bdec95e805fa990bfb59c2d9a4162eea97f36b9b811c5d25da1` (https://stellar.expert/explorer/testnet/tx/10ff8f075bcc0bdec95e805fa990bfb59c2d9a4162eea97f36b9b811c5d25da1)
+- PASS Register receipt market — tx `4ba57ed43b74c4dfe942058fcd7cd3c4e53feba635df55ed0c1c783aef69274f` (https://stellar.expert/explorer/testnet/tx/4ba57ed43b74c4dfe942058fcd7cd3c4e53feba635df55ed0c1c783aef69274f)
+- PASS Post 90% bid — tx `926cd3b98dd86b97c474c1c8948189a705a0ecef2c4caca15a042265b547c28a` (https://stellar.expert/explorer/testnet/tx/926cd3b98dd86b97c474c1c8948189a705a0ecef2c4caca15a042265b547c28a)
+- PASS Fill 1 receipt — tx `fcc096489b1080479873a527ab3ae810f853cbd778bf91d74bd94cba457e4378` (https://stellar.expert/explorer/testnet/tx/fcc096489b1080479873a527ab3ae810f853cbd778bf91d74bd94cba457e4378)
+- PASS Close epoch — tx `2998dcbfbfeb021e83a07bba64c63f2a18c7bc58044dbda79c8b429d8d09352b` (https://stellar.expert/explorer/testnet/tx/2998dcbfbfeb021e83a07bba64c63f2a18c7bc58044dbda79c8b429d8d09352b)
+- PASS Attest NAV 1.00 — tx `593d4bd9cc775ecffd84303b5e9359aacc2d448d6cef6fb56950d07c46d9262d` (https://stellar.expert/explorer/testnet/tx/593d4bd9cc775ecffd84303b5e9359aacc2d448d6cef6fb56950d07c46d9262d)
+- PASS Fund epoch with 10 UNQUSD — tx `728f12b8b5258fb35430dc01de8192dea0e7ef6f599725835a0534b632ffd640` (https://stellar.expert/explorer/testnet/tx/728f12b8b5258fb35430dc01de8192dea0e7ef6f599725835a0534b632ffd640)
+- PASS Holder claims 9 receipts — tx `c6a33934fb5794c5176f02a31c440f5c1539b024e74a76e95c6f01a3598a5321` (https://stellar.expert/explorer/testnet/tx/c6a33934fb5794c5176f02a31c440f5c1539b024e74a76e95c6f01a3598a5321)
+- PASS LP claims 1 receipt — tx `630e1f73df359e51f68d364d0a2f2f0d688847b0bfb2b284b4b6496bc7a9b1c4` (https://stellar.expert/explorer/testnet/tx/630e1f73df359e51f68d364d0a2f2f0d688847b0bfb2b284b4b6496bc7a9b1c4)
+- Final: holder UNQRWA `0`, UNQUSD `99000000`, receipts `0`; LP UNQUSD `101000000`, receipts `0`; vault UNQRWA `0`, UNQUSD `0`; book `0`; epoch `Settled`.

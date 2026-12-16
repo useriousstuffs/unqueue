@@ -233,3 +233,68 @@ demo-only. The repository was imported and deployed to Vercel by its owner on
 live (`VERIFIED-FACTS.md` §13). No Vercel credentials were used from this environment,
 and hosted scenario writes remain unverified until the six `DEMO_*_SECRET` environment
 variables are added to that Vercel project and it is redeployed.
+
+## D-024 — Hosted guided sandbox: per-session contracts, browser-held keys, stateless HMAC sessions
+
+**Accepted 2026-12-17.** The judge-facing page needed a hands-on path that proves the
+protocol without a wallet, without sharing the demo's shared vault state, and without a
+database. The sandbox gives each visitor their own vault and discount book on testnet,
+ten guided on-chain steps, and live balances.
+
+**Isolation.** Every session deploys a fresh `redemption-vault` and `discount-book` from
+the Wasm hashes committed in `config/testnet.mjs`. The mock UNQRWA and UNQUSD classic
+assets, the admin, the issuer agent and the redemption account stay shared; per-session
+assets would multiply Friendbot and issuer transactions without adding product signal.
+The isolated contracts mean a visitor's epoch, receipt and bids cannot interfere with the
+shared demo scenarios or another visitor's session.
+
+**Keys.** Holder and LP keypairs are generated in the browser with WebCrypto Ed25519 and
+encoded as Stellar StrKeys locally (`web/public/sandbox-keys.js`). The server uses those
+secrets only for the setup trustlines and the holder/LP steps that the visitor triggers,
+then drops them. They are stored in the visitor's `localStorage` so a reload keeps the
+session, and are never written to the repository, logged, returned in a response, or
+embedded in the session token. Admin, issuer-agent and both issuer roles come from
+`DEMO_ADMIN_SECRET`, `DEMO_AGENT_SECRET`, `DEMO_RWA_ISSUER_SECRET` and
+`DEMO_USDC_ISSUER_SECRET`; the meta endpoint exposes only `valid` / `missing` /
+`invalid` per role.
+
+**Stateless sessions.** All session state lives on-chain and is re-read on every request,
+so the same code works on a Vercel function with no KV store. The browser receives a
+base64url payload (`v`, `vault`, `book`, `holder`, `lp`, `iat`, `exp`) signed with
+HMAC-SHA256 under a key derived from the admin and agent secrets. The token is a public
+identifier plus an expiry, not a credential containing key material; deriving the key
+from existing secrets avoided adding another environment variable. Defaults are a 45 s
+deposit cutoff (`DEMO_SANDBOX_CUTOFF_SECONDS`), a 1800 s token lifetime
+(`DEMO_SANDBOX_TTL_SECONDS`) and a 60 s per-client session cooldown
+(`DEMO_SANDBOX_COOLDOWN_MS`).
+
+**Fixed step machine.** `SANDBOX_STEPS` defines ten steps and `SANDBOX_AMOUNTS` fixes the
+7-decimal amounts, so the UI copy, the server gate and the expected outcome cannot drift.
+`deriveStepStates` maps chain state to `done`, `ready`, `locked`, `waiting` or `expired`
+on every request; `runStep` re-derives before signing and returns 409 `done`/`locked`/
+`waiting`/`expired`, 403 for a holder/LP secret that does not match the token, 422 with a
+stable contract error name and code, and 404 for an unknown step. The browser UI polls
+every 5 s, renders the countdown locally, and restores the saved record after a reload.
+
+**Limits, disclosed.** The sandbox is unauthenticated and spends throwaway testnet keys;
+anyone with the URL can provision a session, bounded by the cooldown. The token is a
+bearer capability for its 30-minute lifetime, so anyone who can read that browser's
+`localStorage` can run its steps; it still cannot move funds anywhere except through the
+session's own contract rules. Cooldowns are per warm Vercel instance, not distributed.
+Provisioning depends on Friendbot and testnet latency, and the 45 s window means a slow
+run can consume the deposit window before `close-epoch`; the UI offers a fresh sandbox.
+Hosted use requires the six `DEMO_*_SECRET` variables and a redeploy, and the hosted
+function does not append evidence to the repository.
+
+**Alternatives rejected.** A Freighter/wallet flow adds install friction and would hide
+the exact keys the sandbox is demonstrating. Server-generated holder keys would make the
+server a custodian. CLI-driven per-visitor deployment cannot run on Vercel. A session
+registry contract would add a fourth deployed contract and a cleanup problem for a
+feature whose state already lives in the session's vault and book.
+
+**Verification.** A local Chromium run completed all ten steps at 10/10 with holder
+UNQUSD 9.90, LP UNQUSD 10.10, zero receipts, zero vault and book balances, epoch
+`Settled`, 24 explorer-linked transactions, four session links and no console errors. A
+Node HTTP probe confirmed meta, token, ordering and session-validation status codes,
+including the pre-cutoff `close-epoch` 409 with `retry-after`. Details are in
+`VERIFIED-FACTS.md` §14; endpoints and amounts are in the README.

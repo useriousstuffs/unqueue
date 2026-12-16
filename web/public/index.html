@@ -33,6 +33,7 @@
         <a class="nav-item" href="#route">The route</a>
         <a class="nav-item" href="#epochs">Epochs</a>
         <a class="nav-item" href="#book">Book</a>
+        <a class="nav-item" href="#sandbox">Sandbox</a>
         <a class="nav-item" href="#scenarios">Stress tests</a>
       </nav>
       <div class="header-tools">
@@ -54,12 +55,13 @@
             <h1 id="hero-title"><span class="hero-line">THE WAIT</span><span class="hero-line">IS AN <mark class="hero-mark">ASSET.</mark></span></h1>
             <p class="hero-lede">Unqueue turns a gated RWA redemption into a tradable claim. Lock the asset in a vault epoch, sell the wait for USDC today, or hold the receipt and claim the issuer’s attested payout.</p>
             <div class="hero-actions">
-              <a class="btn btn-primary" href="#scenarios">Run a live stress test <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-              <a class="btn btn-secondary" href="#epochs">Read the epoch ledger <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg></a>
+              <a class="btn btn-primary" href="#sandbox">Open the guided sandbox <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+              <a class="btn btn-secondary" href="#scenarios">Run a live stress test <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
             </div>
             <ul class="hero-proof" aria-label="Demo facts">
               <li>No wallet required</li>
-              <li>Server-operated testnet demo</li>
+              <li>Fresh throwaway vault per visitor</li>
+              <li>Keys generated in your browser</li>
               <li>Read-only state is public</li>
             </ul>
           </div>
@@ -277,12 +279,83 @@
         </div>
       </section>
 
+      <section class="sandbox-section" id="sandbox" aria-labelledby="sandbox-title">
+        <div class="band-inner">
+          <div class="sandbox-head">
+            <div>
+              <div class="section-tag"><span class="tag-no">05</span> Hosted guided sandbox</div>
+              <h2 id="sandbox-title">YOUR OWN VAULT.<br><span class="mark-lime">TEN ON-CHAIN STEPS.</span></h2>
+              <p class="sandbox-lede">Each visitor gets a fresh throwaway Stellar identity, an isolated vault and discount book, and ten guided testnet actions. Keys are generated in this browser with WebCrypto and stored only in localStorage. No wallet extension, no real value.</p>
+            </div>
+            <div class="sandbox-controls">
+              <div class="sandbox-status" id="sandbox-status" role="status" aria-live="polite" data-mode=""><span class="state-dot" aria-hidden="true"></span><span id="sandbox-status-text">Checking sandbox…</span></div>
+              <div class="sandbox-actions">
+                <button class="btn btn-primary" id="sandbox-start" type="button" disabled>Start sandbox <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+                <button class="btn sandbox-refresh" id="sandbox-refresh" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>Refresh state</span></button>
+              </div>
+              <p class="sandbox-notice" id="sandbox-notice" role="alert" hidden></p>
+            </div>
+          </div>
+
+          <div class="sandbox-layout">
+            <aside class="sandbox-side">
+              <section class="sandbox-card" aria-labelledby="sandbox-session-title">
+                <header class="sandbox-card-head">
+                  <div><span class="panel-kicker">Disposable session</span><h3 id="sandbox-session-title">Your throwaway identity</h3></div>
+                </header>
+                <div id="sandbox-session"><div class="empty-state">No sandbox session yet. Start one to generate fresh testnet keys in this browser.</div></div>
+                <div class="sandbox-session-disclosure"><strong>Throwaway keys only.</strong> Holder and LP keys are generated with WebCrypto and kept in this browser’s localStorage. Never paste a real wallet secret. Refreshing keeps the session; starting fresh replaces it.</div>
+              </section>
+
+              <section class="sandbox-card" aria-labelledby="sandbox-balances-title">
+                <header class="sandbox-card-head">
+                  <div><span class="panel-kicker">Live on-chain balances</span><h3 id="sandbox-balances-title">Session ledger</h3></div>
+                </header>
+                <div id="sandbox-balances"><div class="empty-state">Balances appear after setup.</div></div>
+                <div class="sandbox-epoch-strip" id="sandbox-epoch"></div>
+              </section>
+
+              <section class="sandbox-card" aria-labelledby="sandbox-txs-title">
+                <header class="sandbox-card-head">
+                  <div><span class="panel-kicker">Explorer trail</span><h3 id="sandbox-txs-title">Transactions</h3></div>
+                </header>
+                <div id="sandbox-txs"><div class="empty-state">Setup and step transactions will print here with explorer links.</div></div>
+              </section>
+            </aside>
+
+            <div class="sandbox-main">
+              <section class="sandbox-card sandbox-steps-card" aria-labelledby="sandbox-steps-title">
+                <header class="sandbox-card-head sandbox-steps-head">
+                  <div><span class="panel-kicker">Guided path</span><h3 id="sandbox-steps-title">Ten steps to settlement</h3></div>
+                  <div class="sandbox-progress" id="sandbox-progress"><strong>0/10</strong><span>steps complete</span></div>
+                </header>
+                <div class="sandbox-steps" id="sandbox-steps"><div class="empty-state">Loading the guided path…</div></div>
+              </section>
+
+              <section class="sandbox-card sandbox-outcome" id="sandbox-outcome" aria-labelledby="sandbox-outcome-title">
+                <header class="sandbox-card-head sandbox-outcome-head">
+                  <div><span class="panel-kicker">What success looks like</span><h3 id="sandbox-outcome-title">Expected settlement</h3></div>
+                  <span class="sandbox-outcome-badge" id="sandbox-outcome-badge">Pending</span>
+                </header>
+                <div class="sandbox-outcome-grid">
+                  <div><span>Holder UNQUSD</span><strong>9.90</strong><small>0.90 from the fill + 9.00 claim</small></div>
+                  <div><span>LP UNQUSD</span><strong>10.10</strong><small>1.00 receipt claim + 9.10 wallet</small></div>
+                  <div><span>Holder UNQRWA</span><strong>0.00</strong><small>All 10 deposited into epoch 1</small></div>
+                  <div><span>Vault / book / receipts</span><strong>0.00</strong><small>Epoch status: Settled</small></div>
+                </div>
+                <p class="sandbox-outcome-note">Every session uses the shared mock UNQRWA and UNQUSD assets with fresh isolated contracts. Setup funds throwaway accounts through Friendbot and mints mock testnet assets; nothing here has real-world value.</p>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="proof-section" aria-labelledby="scenario-title">
         <div class="band-inner">
           <section class="scenario-block" id="scenarios" aria-labelledby="scenario-title">
             <div class="scenario-heading">
               <div>
-                <div class="section-tag on-dark"><span class="tag-no">05</span> Red-team the vault</div>
+                <div class="section-tag on-dark"><span class="tag-no">06</span> Red-team the vault</div>
                 <h2 id="scenario-title">DON’T TRUST US.<br><span class="mark-lime">TRY TO BREAK IT.</span></h2>
                 <p>Five guided paths execute real Stellar testnet transactions. No wallet needed. Watch the gates hold — or the chain say no.</p>
               </div>
@@ -340,13 +413,13 @@
       <div class="workspace">
         <section class="disclosures" id="disclosures" aria-labelledby="disclosure-title">
           <div class="disclosure-head">
-            <div class="section-tag"><span class="tag-no">06</span> Read the fine print</div>
+            <div class="section-tag"><span class="tag-no">07</span> Read the fine print</div>
             <h2 id="disclosure-title">NO MAGIC.<br>JUST <span class="mark-lime">MECHANICS.</span></h2>
             <p class="disclosure-lede">Unqueue is a testnet protocol demo. Here is exactly what is real, what is mocked, and what the contracts enforce.</p>
           </div>
           <div class="disclosure-grid">
             <article><span class="disclosure-index">A / MOCK ASSETS</span><h3>Testnet only. No real value.</h3><p>UNQRWA and UNQUSD are demo assets issued on Stellar testnet. They have no real-world value and are not an offer of any financial product.</p></article>
-            <article><span class="disclosure-index">B / OPERATED DEMO</span><h3>Server-signed, publicly readable.</h3><p>Scenario buttons submit transactions from seeded testnet accounts. State reads are public; secrets stay in the server environment.</p></article>
+            <article><span class="disclosure-index">B / OPERATED DEMO</span><h3>Server-signed. Browser-held. Publicly readable.</h3><p>Stress tests and sandbox admin/agent steps sign with server-held testnet keys. Sandbox holder/LP keys are throwaway keys generated in your browser and stored only in localStorage. State reads are public; server secrets stay in the environment.</p></article>
             <article><span class="disclosure-index">C / ON-CHAIN RULES</span><h3>The contracts say no.</h3><p>Rounding, NAV freshness, authorization, caps, funding floors, and clawback shortfall checks are enforced on-chain — not by this page.</p></article>
           </div>
         </section>
@@ -365,5 +438,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/app.js"></script>
+    <script type="module" src="/sandbox.js"></script>
   </body>
 </html>

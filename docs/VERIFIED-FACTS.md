@@ -383,3 +383,107 @@ plus local checks of the committed config and handler:
   the tested preflight behavior without consuming cooldown. The Vercel project needs
   the six `DEMO_*_SECRET` environment variables (followed by a redeploy) before hosted
   writes can run.
+
+## 14. Hosted guided sandbox (checked 2026-12-17)
+
+Entry points: `web/sandbox-core.mjs` (state machine, step definitions, token codec),
+`web/sandbox-chain.mjs` (testnet adapter), `web/public/sandbox.js` (UI) and
+`web/public/sandbox-keys.js` (browser key generation). Facts below were checked
+against the pinned SDK, Node 24 WebCrypto and live testnet runs.
+
+### 14.1 SDK and browser primitives
+
+- ✅ `@stellar/stellar-sdk` 17.5.0: `contract.Client.deploy(args, { rpcUrl,
+  networkPassphrase, publicKey, ...contract.basicNodeSigner(signer, passphrase),
+  wasmHash, format: 'hex', timeoutInSeconds: 45 })` returns a deploy transaction;
+  `signAndSend()` exposes `result.options.contractId`, and status/hash are
+  `getTransactionResponse.status === 'SUCCESS'` /
+  `getTransactionResponse.txHash`.
+- ✅ Fresh vault and book contracts were deployed per session from the committed
+  Wasm hashes in `config/testnet.mjs` (`vaultWasm`, `bookWasm`) with no local build.
+  Constructor arguments are `{ config }` for the vault and `{ usdc, registrar }` for
+  the book; the SDK maps camelCase fields to the contracts' snake_case names.
+- ✅ Classic setup uses Horizon: `loadAccount`, `TransactionBuilder` with
+  `fee: '100000'` and `setTimeout(60)`, `Operation.changeTrust` (holder UNQRWA +
+  UNQUSD, LP UNQUSD), and `Operation.setTrustLineFlags`. Friendbot funding uses
+  `rpc.Server.fundAddress(account)` and returns a transaction hash.
+- ✅ Node 24.20.0 and Chromium both generate Ed25519 keypairs with WebCrypto; the
+  browser-produced `S...` secret is accepted by `Keypair.fromSecret`. StrKey
+  encoding is version byte `0x90` (secret) or `0x30` (public) + 32 raw bytes +
+  CRC16-XModem checksum, base32 without padding. `node --test` verifies the
+  checksum and rejects a one-character corruption.
+- ✅ SDK `HostError: Error(Contract, #N)` decodes through the stable tables in
+  `sandbox-core.mjs`; for example book `#11` is `Slippage` and vault `#7` is
+  `EpochStillOpen`.
+
+### 14.2 Session token
+
+- ✅ Format: `<base64url(payload)>.<base64url(HMAC-SHA256)>`. The HMAC key is
+  `SHA-256("unqueue-sandbox-token-v1\n" + DEMO_ADMIN_SECRET + "\n" +
+  DEMO_AGENT_SECRET)`; no new environment variable is required.
+- ✅ Payload fields are exactly `v, vault, book, holder, lp, iat, exp`. The
+  session's holder/LP secrets are absent; a unit test asserts that neither the
+  serialized token nor the create-session response contains either secret.
+- ✅ Verification uses `timingSafeEqual`. A modified payload, modified signature,
+  empty token, or token signed with another admin/agent pair is rejected; a valid
+  token past `exp` returns 410.
+- ✅ A garbage token on `GET /api/sandbox/state` returns 401 `invalid sandbox
+  token`; no token returns the meta document instead.
+
+### 14.3 Local UI run (2026-12-17)
+
+- ✅ Started `PORT=8091 node web/server.mjs` with the six `DEMO_*_SECRET` values
+  loaded from the local Stellar CLI identities (values never printed). Startup
+  logged `scenario secrets configured: 6/6; sandbox secrets configured: 4/4`, and
+  `GET /api/sandbox/state` returned `ready: true`, ten steps, `cutoffSeconds: 45`,
+  `ttlSeconds: 1800` and the explorer base URL.
+- ✅ Chromium (headless, DevTools protocol) started a fresh sandbox and clicked the
+  real `data-sandbox-step` buttons in order. Provisioning produced four session rows
+  (two accounts, two contracts) with explorer links; every step advanced the progress
+  counter by one (1/10 → 10/10) and added exactly one transaction row.
+- ✅ Observed balances after each step: after deposit holder UNQRWA 0.00, receipts
+  10.00, vault UNQRWA 10.00; after post-bid LP UNQUSD 9.10, book escrow 0.90; after
+  fill holder receipts 9.00, holder UNQUSD 0.90, LP receipts 1.00, book 0.00; after
+  fund vault UNQUSD 10.00; after holder claim holder UNQUSD 9.90, vault UNQUSD 1.00;
+  after LP claim holder 9.90 / LP 10.10 / receipts 0 / vault 0 / book 0.
+- ✅ Final UI state: progress 10/10, status `Sandbox complete — epoch settled`,
+  outcome badge `Settled`, epoch status `Settled`, 24 transaction rows (14 setup +
+  10 steps) and four session links. Every transaction link matched
+  `https://stellar.expert/explorer/testnet/tx/<64 hex>`; the four session links
+  matched `account/...` or `contract/...`. No console errors and no step error notes.
+- ✅ The deposit window is 45 s. When the first five steps consume the countdown,
+  `close-epoch` is already enabled when it is reached; `deriveStepStates` still
+  reports `waiting` with `waitUntil` before the cutoff (unit-tested), and the
+  server-side waiting response is verified in §14.4.
+- ✅ Reloading the page with the saved record restored the same session from
+  `localStorage` and re-read the on-chain snapshot; a settled 10/10 session restored
+  as Complete without sending a transaction.
+
+### 14.4 API behavior (live, 2026-12-17)
+
+The ordering tests used a second local instance of the same server with
+`DEMO_SANDBOX_CUTOFF_SECONDS=180` and a 5 s session cooldown, so the pre-cutoff
+`close-epoch` and the session-validation requests could be exercised deterministically.
+The default `cutoffSeconds: 45` and `ttlSeconds: 1800` were read from the 8091
+instance, and the UI run in §14.3 used the 45 s default.
+
+- ✅ `GET /api/sandbox/state` → 200 meta with `ready`, four `secrets` statuses, ten
+  `steps`, fixed `amounts` (including the expected final base units),
+  `cutoffSeconds: 45`, `ttlSeconds: 1800` and `explorer`.
+- ✅ `POST /api/sandbox/step/unknown` → 404 `unknown sandbox step 'unknown'`.
+- ✅ `POST /api/sandbox/step/fill` without a token → 401 `missing sandbox token`.
+- ✅ Out-of-order `POST /api/sandbox/step/deposit` with the correct holder secret →
+  409, `details.status: "locked"`, `details.previousStep: "open-epoch"`.
+- ✅ A different throwaway holder secret → 403 `holderSecret does not match this
+  sandbox session`.
+- ✅ Re-running `open-epoch` → 409 `Open epoch is already complete`,
+  `details.status: "done"`.
+- ✅ `close-epoch` after fill but before the cutoff → 409 `Close epoch is waiting
+  for the epoch cutoff`, `details.status: "waiting"`, `details.retryAfterMs > 0`,
+  and a positive `retry-after` response header.
+- ✅ `POST /api/sandbox/session` without `holderSecret` → 400 `holderSecret is
+  required`; with `holderSecret` but no `lpSecret` → 400 `lpSecret is required`.
+  Validation happens before any chain call.
+- ✅ The session endpoint is rate-limited per client (`DEMO_SANDBOX_COOLDOWN_MS`,
+  default 60 s) and returns 429 with `retry-after`; validation errors on that route
+  still consume the cooldown, matching the existing scenario behavior.

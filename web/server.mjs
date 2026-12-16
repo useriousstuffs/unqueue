@@ -1,9 +1,9 @@
 // Unqueue's no-wallet testnet demo server.
 //
 // Public state reads work with only the committed config/testnet.mjs or a local
-// deployments/<name>.json. Scenario writes require the role secrets below; they
-// are loaded from the environment only and are never written to disk or
-// returned by the API:
+// deployments/<name>.json. Scenario and sandbox writes require the role secrets
+// below; they are loaded from the environment only and are never written to
+// disk or returned by the API:
 //   DEMO_ADMIN_SECRET, DEMO_AGENT_SECRET, DEMO_HOLDER_SECRET,
 //   DEMO_LP_SECRET, DEMO_RWA_ISSUER_SECRET, DEMO_USDC_ISSUER_SECRET
 //
@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createDemo, loadDeployment, ROLE_SECRET_NAMES } from './demo-core.mjs';
 import { createDemoApi } from './demo-api.mjs';
+import { createSandbox } from './sandbox-core.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const deploymentName = process.env.DEPLOYMENT ?? 'testnet';
@@ -28,9 +29,15 @@ const demo = createDemo({
   env: process.env,
   onEvidence: (text) => appendFile(evidencePath, text),
 });
+const sandbox = createSandbox({
+  deployment,
+  env: process.env,
+});
 const api = createDemoApi({
   demo,
+  sandbox,
   cooldownMs: Number(process.env.DEMO_SCENARIO_COOLDOWN_MS ?? 10_000),
+  sandboxCooldownMs: Number(process.env.DEMO_SANDBOX_COOLDOWN_MS ?? 60_000),
 });
 
 const staticTypes = {
@@ -58,6 +65,26 @@ function json(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
+function readBody(request, limit = 64 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    request.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        const error = new Error('request body too large');
+        error.statusCode = 413;
+        reject(error);
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    request.on('error', reject);
+  });
+}
+
 async function staticFile(response, pathname) {
   const relative = pathname === '/' ? 'index.html' : pathname.slice(1);
   if (relative.includes('..') || relative.includes('\\')) return false;
@@ -79,10 +106,13 @@ async function staticFile(response, pathname) {
 const httpServer = createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   try {
+    const body = request.method === 'POST' ? await readBody(request) : null;
     const result = await api.handle({
       method: request.method,
       pathname: url.pathname,
       clientKey: request.socket.remoteAddress ?? 'unknown',
+      headers: request.headers,
+      body,
     });
     if (result) {
       response.writeHead(result.status, result.headers);
@@ -99,6 +129,7 @@ const httpServer = createServer(async (request, response) => {
 
 httpServer.listen(Number(process.env.PORT ?? 8080), () => {
   const configured = Object.values(demo.secretsConfigured).filter(Boolean).length;
+  const sandboxConfigured = Object.values(sandbox.meta().secrets).filter((value) => value === 'valid').length;
   console.log(`Unqueue demo: http://localhost:${process.env.PORT ?? 8080}`);
-  console.log(`Deployment: ${deploymentName}; write secrets configured: ${configured}/${Object.keys(ROLE_SECRET_NAMES).length}`);
+  console.log(`Deployment: ${deploymentName}; scenario secrets configured: ${configured}/${Object.keys(ROLE_SECRET_NAMES).length}; sandbox secrets configured: ${sandboxConfigured}/4`);
 });
