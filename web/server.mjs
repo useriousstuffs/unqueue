@@ -392,16 +392,33 @@ function json(response, status, body) {
   response.end(JSON.stringify(jsonSafe(body)));
 }
 
+const staticTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
 async function staticFile(response, pathname) {
   const relative = pathname === '/' ? 'index.html' : pathname.slice(1);
   if (relative.includes('..') || relative.includes('\\')) return false;
   try {
     const data = await readFile(path.join(publicPath, relative));
-    const contentType = relative.endsWith('.html') ? 'text/html; charset=utf-8'
-      : relative.endsWith('.css') ? 'text/css; charset=utf-8'
-        : relative.endsWith('.js') ? 'text/javascript; charset=utf-8'
-          : 'text/plain; charset=utf-8';
-    response.writeHead(200, { 'content-type': contentType });
+    const contentType = staticTypes[path.extname(relative).toLowerCase()] ?? 'application/octet-stream';
+    response.writeHead(200, {
+      'content-type': contentType,
+      'x-content-type-options': 'nosniff',
+      'cache-control': relative.startsWith('fonts/') ? 'public, max-age=86400' : 'no-cache',
+    });
     response.end(data);
     return true;
   } catch {

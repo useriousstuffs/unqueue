@@ -275,3 +275,27 @@ follow-up because setup currently uses verified CLI flags rather than the JS SDK
   direction in `ARCHITECTURE.md`.
 - Do not introduce Python, bash-only, `jq` or `pnpm` requirements. Node `.mjs`
   + PowerShell-compatible scripts (or cross-platform Node scripts) only.
+
+## 11. Demo frontend facts (checked 2026-12-16)
+
+- `web/public/` is plain HTML, CSS, and browser ES module JS with no build step, no
+  runtime UI dependency, and no CDN requests. Fonts (Big Shoulders Display, Archivo,
+  DM Mono; SIL OFL 1.1) are self-hosted under `web/public/fonts/` with their OFL
+  license texts alongside them.
+- `web/server.mjs` maps static extensions explicitly: `.woff2` → `font/woff2`,
+  `.svg` → `image/svg+xml`, `.html/.css/.js` with UTF-8 charsets; sends
+  `x-content-type-options: nosniff`; serves `fonts/` with `public, max-age=86400`
+  and other static files with `no-cache`. Live check: `GET
+  /fonts/archivo-latin.woff2` → `200 font/woff2 public, max-age=86400`.
+- Headless Chromium (CDP device emulation) at 360, 390, 768, 1024, 1280 and 1440 px:
+  `window.innerWidth === document.documentElement.scrollWidth` at every width (no
+  horizontal page overflow), all four font faces load, no console errors on load, and
+  NAV x-axis labels render without overlap (narrow widths drop middle labels and keep
+  first/last).
+- Interaction checks in headless Chromium: refresh button enters `SYNCING`, calls
+  `/api/state` and returns to `LIVE`; copy buttons write the address and show the
+  clipboard toast on `localhost`; top-nav links smooth-scroll and the scroll spy marks
+  the matching section active; a scenario without write secrets renders the stopped
+  panel with the server error and re-enables buttons; a synthetic completed run
+  renders all lifecycle stages, confirmed/expected-rejection feed rows, explorer links,
+  completion badge and success toast, then scrolls to the evidence log.

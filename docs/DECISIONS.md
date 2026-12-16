@@ -164,12 +164,37 @@ asset flag → SAC → authorize contract → freeze → clawback sequence,
 `deploy_contract` receipt deployment and friendbot funding. The reproducible
 spike remains in the codebase as a regression/evidence tool.
 
-## D-022 — Judge-facing console: evidence before decoration
-**Accepted 2026-12-16.** The no-wallet dashboard uses a warm analytical canvas, a compact
-live-state brief, restrained KPI hierarchy, and evidence-led panels. NAV history is shown
-as discrete agent attestations rather than a continuous area trend: points are placed by
-epoch, adjacent points are connected only when no epoch is missing, and missing epochs are
-labelled. A current-value summary and an accessible attestation table accompany the plot.
-Rationale: Carbon's dashboard and chart guidance prioritizes hierarchy, direct labels,
-consistent color, and explicit gaps over decorative density; Unqueue's sparse live data
-must not imply valuations that were never attested.
+## D-022 — Judge-facing UI: "Exit Clearing House" security-print broadsheet
+**Accepted 2026-12-16.** Supersedes the initial warm analytical console direction. The
+no-wallet dashboard is designed as a security-print broadsheet fused with a live clearing
+terminal: bone/security paper, ink rules, deep-forest terminal panels, an acid-lime
+signal accent, amber warnings, muted-red failures, hard offset shadows, stamped statuses,
+perforated receipt edges, ledger rows, and guilloche rosettes. Typography is self-hosted
+Big Shoulders Display (display), Archivo (body), and DM Mono (data), all SIL OFL 1.1 with
+license texts in `web/public/fonts/`; icons are inline SVG symbols and the favicon is a
+local SVG, so there is no CDN/runtime dependency.
+
+The page is composed as a narrative rather than a generic KPI grid: masthead with sticky
+scroll-spy navigation; a hero statement ("THE WAIT IS AN ASSET.") paired with a live
+EXIT RECEIPT ticket populated from the latest epoch; a wire marquee and four-column
+telemetry strip; a dark route map showing the direct bid exit (03A) and the hold-to-settle
+path (03B); the clearing ledger; a dark NAV terminal alongside a custody statement; the
+warm paper discount book with receipt-market registry; a dark proof lab combining stress
+tests and the public evidence feed; and plain-language disclosures with a bold footer.
+
+Evidence rules are unchanged: NAV history is plotted as discrete agent attestations
+placed by epoch, adjacent points are connected only when no epoch is missing, missing
+epochs are explicitly labelled, and a current-value summary plus collapsible attestation
+table accompany the plot. X-axis labels are greedily thinned and first/last labels kept
+so they never overlap on narrow screens. Motion (wire marquee, blinking live dots) is
+disabled under `prefers-reduced-motion`, smooth scrolling falls back to instant, focus
+rings adapt to paper and dark bands, and layout was verified from 360 to 1440 px with no
+horizontal overflow. `web/server.mjs` serves `.woff2` as `font/woff2` with `nosniff`,
+one-day caching for fonts, and no-cache for HTML/CSS/JS.
+
+Rationale: at first glance a generic SaaS dashboard makes Unqueue look interchangeable
+with any hackathon CRUD app, while the product's real idea — a gated asset's waiting
+period becomes a tradable claim — is inherently a piece of financial paper. Making the
+live receipt the hero artifact and wrapping the evidence in a clearing-house print
+language gives reviewers an immediate, memorable identity without sacrificing the
+evidence-first hierarchy or accessibility.

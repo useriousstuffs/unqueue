@@ -140,6 +140,12 @@ Invoke-WebRequest -Uri 'https://developers.stellar.org/docs/tokens/control-asset
 
 ## 7. Design research consulted (2026-12-16)
 
+Two passes informed the UI: data-visualization guidance retained from the first console
+pass, and the eventual **"Exit Clearing House"** direction — a security-print broadsheet
+meets a live clearing terminal. The visual language is Unqueue-specific: bone paper,
+ink rules, forest terminal panels, an acid-lime signal accent, stamped statuses,
+perforated receipts, ledger rows, and guilloche rosettes.
+
 | Source | URL | Applied principle |
 |---|---|---|
 | Carbon Design System — dashboards | <https://carbondesignsystem.com/building-blocks/data-visualization/dashboards/> | Establish hierarchy, limit metrics, use consistent color, and use whitespace to clarify priority |
@@ -147,8 +153,14 @@ Invoke-WebRequest -Uri 'https://developers.stellar.org/docs/tokens/control-asset
 | Carbon Design System — axes and labels | <https://carbondesignsystem.com/building-blocks/data-visualization/axes-and-labels/> | Do not interpolate across unavailable time periods; label gaps in time-series data |
 | Carbon Design System — legends | <https://carbondesignsystem.com/building-blocks/data-visualization/legends/> | Avoid unnecessary legends for a single series and keep labels concise |
 | Carbon Design System — color palettes | <https://carbondesignsystem.com/building-blocks/data-visualization/color-palettes/> | Use restrained, accessible sequential/status colors; do not use gradients to imply data progression |
-| Prestige UI | <https://prestigeui.com/blocks/dashboard-sales> | Compact dashboard headers, grouped cards, and clear data-table treatment |
-| affectUI | <https://github.com/flohoeller/affectui> | Calm stateful rows, readable status labels, purposeful motion, and accessible interaction patterns |
+| Prestige UI | <https://prestigeui.com/blocks/dashboard-sales> | Compact headers, grouped summaries, and clear data-table treatment (structure only; visual language replaced) |
+| affectUI | <https://github.com/flohoeller/affectui> | Stateful rows, readable status labels, purposeful motion, and accessible interaction patterns |
+| Big Shoulders Display (Google Fonts / The Big Shoulders Project Authors) | <https://github.com/google/fonts/tree/main/ofl/bigshouldersdisplay> | Condensed heavy display face for the masthead, broadsheet headlines, stamps, and ticket numerals. SIL OFL 1.1; latin subset self-hosted at `web/public/fonts/big-shoulders-display-latin.woff2`; license in `web/public/fonts/OFL-BigShouldersDisplay.txt` |
+| Archivo (Google Fonts / Omnibus-Type) | <https://github.com/google/fonts/tree/main/ofl/archivo> | High-legibility grotesque for body copy, labels, and UI controls. SIL OFL 1.1; latin subset self-hosted at `web/public/fonts/archivo-latin.woff2`; license in `web/public/fonts/OFL-Archivo.txt` |
+| DM Mono (Google Fonts / DM Mono Project Authors) | <https://github.com/google/fonts/tree/main/ofl/dmmono> | Monospace for addresses, telemetry, wire copy, chart annotations, and ledger/feed data. SIL OFL 1.1; latin subsets self-hosted at `web/public/fonts/dm-mono-400-latin.woff2` and `dm-mono-500-latin.woff2`; license in `web/public/fonts/OFL-DMMono.txt` |
+| SIL Open Font License 1.1 | <https://openfontlicense.org> | License terms for the three self-hosted font families; full OFL texts ship alongside the font files |
 
-These sources informed presentation only; no third-party UI code or runtime dependency was
-copied into the no-build demo.
+These sources informed presentation and typography only. No third-party UI code, CSS
+framework, chart library, icon pack, or runtime dependency was copied or loaded; icons
+are inline SVG symbols, textures/rosettes are CSS gradients, and the self-hosted OFL
+fonts are the only third-party assets.
