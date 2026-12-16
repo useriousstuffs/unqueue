@@ -32,7 +32,7 @@ Read more: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
 
 | Criterion | Where to look |
 |---|---|
-| Working product | No-wallet demo (`npm start` → `http://localhost:8080`), all five live testnet scenarios, [deployed contracts](#live-testnet-deployment) and [transaction evidence](docs/TESTNET-EVIDENCE.md) |
+| Working product | No-wallet demo (`npm start` → `http://localhost:8080` or a Vercel import), all five live testnet scenarios, [deployed contracts](#live-testnet-deployment) and [transaction evidence](docs/TESTNET-EVIDENCE.md) |
 | Innovation | Gated classic asset → unrestricted SEP-41 receipts + permissionless USDC discount book with an on-chain payout floor: [architecture](docs/ARCHITECTURE.md), [prior art](docs/PRIOR_ART.md) |
 | Market fit | Problem, wedge and disclosures below; design rationale in [DECISIONS.md](docs/DECISIONS.md) and [PRIOR_ART.md](docs/PRIOR_ART.md) |
 | Code quality | Rust workspace tests + Node tests + CI, [invariant-to-test matrix](#invariant-coverage), checked facts in [VERIFIED-FACTS.md](docs/VERIFIED-FACTS.md) and [SOURCES.md](docs/SOURCES.md) |
@@ -52,8 +52,10 @@ its public transaction log.*
 ### Live testnet deployment
 
 Deployed on **2026-12-15** with throwaway identities and disclosed mock assets. The
-deployment metadata is intentionally local/ignored; the public addresses and transaction
-evidence are committed in [`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md). All five
+deployment metadata is intentionally local/ignored; the public addresses are committed
+in [`config/testnet.mjs`](config/testnet.mjs) (used by the demo server and Vercel
+deployment) and transaction evidence is committed in
+[`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md). All five
 demo scenarios were re-verified live against this deployment on **2026-12-16**.
 
 | Component | Testnet address |
@@ -79,7 +81,9 @@ contracts/redemption-vault/  epoch lifecycle, NAV guard, funding, claims
 contracts/discount-book/     USDC-escrowed discount bid book
 contracts/common/            shared rounding math + TTL constants
 scripts/                     Node ESM setup / e2e / spike / checks
-web/                         one-click demo server + static UI
+web/                         demo engine + API dispatcher, local server, static UI
+api/                         Vercel function entry point for the demo API
+config/                      committed public testnet deployment metadata
 docs/                        sources, verified facts, architecture, decisions, plan,
                              prior art, testnet evidence, screenshots
 references/                  local reference shelf (gitignored) + README
@@ -88,7 +92,8 @@ references/                  local reference shelf (gitignored) + README
 ## Build and test
 
 Requirements: Rust 1.98.1 with target `wasm32v1-none`, `stellar-cli 30.0.1`
-(`winget install Stellar.StellarCLI`), Node >= 22.12 (tested on 24.20.0), npm.
+(`winget install Stellar.StellarCLI`), Node 24.x (pinned in `package.json` and CI;
+tested on v24.20.0), npm.
 
 ```powershell
 # Wasm must be built before Rust tests (vault tests deploy the receipt Wasm)
@@ -102,14 +107,24 @@ npm test
 
 ## Run the no-wallet demo server
 
-The server reads public testnet deployment metadata from the ignored
-`deployments/testnet.json` and serves the static Exit Clearing House UI at
-`http://localhost:8080`.
+The server reads public testnet deployment metadata from the committed
+`config/testnet.mjs` (contract ids and public addresses only) or from a local
+`deployments/testnet.json` if it exists, and serves the static Exit Clearing House UI
+at `http://localhost:8080`.
 
-- **State reads** (`GET /api/state`) need no secrets and work with only the deployment
-  file.
-- **Scenario writes** (`POST /api/scenario/<name>`) sign testnet transactions for the six
-  throwaway demo roles. Load their keys into the server environment — never into the repo:
+- **State reads** (`GET /api/state`) need no secrets and work with only the public
+  deployment metadata.
+- **Scenario writes** (`POST /api/scenario/<name>`) sign testnet transactions with the
+  throwaway demo keys. Copy `.env.example` to a git-ignored `.env`, fill in the
+  values, and load them into the server environment — never commit them:
+
+```powershell
+Copy-Item .env.example .env
+# edit .env with the six DEMO_*_SECRET values, then:
+node --env-file=.env web/server.mjs
+```
+
+Or set the six variables in the shell before `npm start`:
 
 ```powershell
 $env:DEMO_ADMIN_SECRET = "S..."
@@ -122,7 +137,15 @@ npm start
 ```
 
 Without the secrets the UI still renders live testnet state, and starting a scenario
-fails with a message naming the missing `DEMO_*_SECRET`.
+fails fast with a message naming the missing `DEMO_*_SECRET`.
+
+Before running a write scenario, the server checks only the roles that scenario signs
+with: `normal` and `book` need `admin`, `agent`, `holder`, and `lp`; `freeze` needs
+`agent`, `rwaIssuer`, and `holder`; `clawback` needs `agent`, `holder`, and `rwaIssuer`;
+`cap` needs `agent` and `holder`. `DEMO_USDC_ISSUER_SECRET` is not read by scenario
+preflight or writes (`npm run setup` uses the Stellar CLI identity store instead); it
+is listed in `.env.example` with the other five so the full throwaway demo role set is
+configured. Setting all six keeps setup and the demo path aligned.
 
 Open `http://localhost:8080`. The demo API exposes `/api/state`, `/api/scenario/<name>`,
 and `/healthz`. The five scenario paths are:
@@ -136,8 +159,8 @@ and `/healthz`. The five scenario paths are:
 | Open book | `book` | Registers a receipt market, escrows a USDC bid, reads the order book back, and leaves one active bid |
 
 Scenarios run serially with a 10-second per-client cooldown (configurable via
-`DEMO_SCENARIO_COOLDOWN_MS`). Each completed run returns step-by-step explorer links and
-appends its public transaction log to `docs/TESTNET-EVIDENCE.md`.
+`DEMO_SCENARIO_COOLDOWN_MS`). Each completed run returns step-by-step explorer links; the
+local server also appends its public transaction log to `docs/TESTNET-EVIDENCE.md`.
 
 After building Wasm, verify the live deployment without submitting a
 transaction:
@@ -145,6 +168,56 @@ transaction:
 ```powershell
 npm run demo-check
 ```
+
+## Deploy on Vercel (GitHub import)
+
+The repo is ready for a plain Vercel import from GitHub — no CLI, no build step, and
+no local ignored files required.
+
+1. Push the repository (including `vercel.json`, `api/demo.mjs`, `config/testnet.mjs`,
+   and `web/public/`) to GitHub.
+2. In Vercel, choose **Add New → Project** and import the repository. Keep **Root
+   Directory** at the repo root. Vercel should select **Other** as the framework
+   preset: `vercel.json` already sets `framework: null`, an empty `buildCommand`,
+   `outputDirectory: "web/public"`, and the API rewrites, so don't override the
+   output directory or add a build command.
+3. Under **Settings → Environment Variables**, add the six `DEMO_*_SECRET` names from
+   `.env.example` to **Production** and **Preview** (testnet keys only). Values are
+   only needed for write scenarios — the page and `/api/state` work immediately with
+   the committed public testnet metadata even before the secrets are added. If you add
+   variables after a deployment, redeploy for them to take effect.
+4. Click **Deploy**. Every push to the production branch then redeploys automatically.
+
+The hosted routes are the same as local:
+
+- `/` serves the static Exit Clearing House from `web/public/` (HTML/CSS/JS and
+  self-hosted fonts).
+- `/api/state`, `/api/scenario/<name>`, and `/healthz` are rewritten by `vercel.json`
+  to the single Node function `api/demo.mjs` (Node 24.x, `maxDuration: 200`, which
+  covers the default 180-second scenario timeout; Hobby allows up to 300s with Fluid
+  compute).
+- Optional environment overrides: `DEMO_SCENARIO_COOLDOWN_MS` (default `10000`),
+  `DEMO_SCENARIO_TIMEOUT_MS` (default `180000`), `STELLAR_RPC_URL`,
+  `STELLAR_NETWORK_PASSPHRASE`.
+
+Hosted behavior differs from the local server in a few deliberate ways:
+
+- **Read-only filesystem:** completed runs are returned to the UI with every step and
+  explorer link, but are not appended to `docs/TESTNET-EVIDENCE.md`. Run the local
+  server to record new evidence sections.
+- **Per-instance state:** `lastRun`, the serial run queue, and the per-client cooldown
+  live in function memory. A warm instance serializes runs, but concurrent requests can
+  land on different instances, so this is demo-grade scheduling, not a distributed lock.
+- **Public testnet writes:** the deployment is unauthenticated and uses throwaway
+  testnet keys. Anyone with the URL can trigger the cooldown-limited scenario writes;
+  do not reuse these keys or this setup for anything of value.
+- **Redeploying contracts:** if `npm run setup` creates a new testnet deployment,
+  update the public fields in `config/testnet.mjs` (never secret keys or local
+  deployment files) so hosted reads and writes point at the new contracts.
+
+Verified facts and decisions behind this setup are in
+[`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) §13 and
+[`docs/DECISIONS.md`](docs/DECISIONS.md) D-023.
 
 ## Invariant coverage
 

@@ -164,3 +164,29 @@ These sources informed presentation and typography only. No third-party UI code,
 framework, chart library, icon pack, or runtime dependency was copied or loaded; icons
 are inline SVG symbols, textures/rosettes are CSS gradients, and the self-hosted OFL
 fonts are the only third-party assets.
+
+## 8. Vercel deployment docs consulted (2026-12-16)
+
+Fetched from Vercel's official documentation while preparing the GitHub-import
+deployment. Local snapshots were kept outside the repo; the canonical URLs below are
+the source of truth.
+
+| Doc (last updated) | URL | Fact used |
+|---|---|---|
+| Static Configuration with `vercel.json` (2026-08-14) | <https://vercel.com/docs/project-configuration/vercel-json> | `framework: null` selects "Other"; `buildCommand`, `outputDirectory`, `fluid`, `functions[*].maxDuration`, `rewrites`, `headers` shapes |
+| `vercel.json` JSON schema (fetched 2026-12-16) | <https://openapi.vercel.sh/vercel.json> | Confirms `framework: null` is valid and `buildCommand: ""` / `outputDirectory` are accepted strings |
+| Configuring a Build (2026-08-28) | <https://vercel.com/docs/builds/configure-a-build> | Leaving Build Command empty skips the build step; Output Directory can be overridden in `vercel.json` |
+| Using the Node.js Runtime with Vercel Functions (2026-08-11) | <https://vercel.com/docs/functions/runtimes/node-js> | `.mjs` is supported for native ES module handlers; Node runtime supports `fetch(request)` handlers |
+| Functions API Reference (2026-08-11) | <https://vercel.com/docs/functions/functions-api-reference> | `export default { fetch(request) { ... } }` Web Standard signature with `Request`/`Response` |
+| Supported Node.js versions (2026-02-27) | <https://vercel.com/docs/functions/runtimes/node-js/node-js-versions> | `package.json` `engines.node` `"24.x"` selects the latest Node 24.x |
+| Advanced Node.js Usage (2026-04-27) | <https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration> | On Node.js 26, built-in `fetch` negotiates HTTP/2 and `response.statusText` is empty; pinned Node 24.x instead |
+| Configuring Maximum Duration (2026-08-24) | <https://vercel.com/docs/functions/configuring-functions/duration> | `functions` entry `maxDuration` sets per-function duration in seconds |
+| Vercel Functions Limits (2026-08-24) | <https://vercel.com/docs/functions/limitations> | Hobby maximum duration 300s; 250 MB uncompressed function size |
+| Runtimes (2026-08-12) | <https://vercel.com/docs/functions/runtimes> | Read-only filesystem with writable `/tmp` scratch space (500 MB), per-instance and non-persistent |
+| Rewrites on Vercel (2026-08-11) | <https://vercel.com/docs/routing/rewrites> | Same-application rewrites, named path parameters, and query strings in `destination` |
+| Environment Variables (2026-09-17) | <https://vercel.com/docs/environment-variables> | Project environment variables per environment; changes apply to new deployments |
+| Request headers (2025-12-13) | <https://vercel.com/docs/headers/request-headers> | `x-real-ip` and `x-vercel-forwarded-for` carry the visitor IP and resist upstream proxy overwrites; `x-forwarded-for` is the fallback |
+
+Deployment notes were checked against the schema and docs only; the hosted Vercel
+import itself was not executed from this environment (no Vercel account/credentials
+used). See `VERIFIED-FACTS.md` §13 and `DECISIONS.md` D-023.

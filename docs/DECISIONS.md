@@ -198,3 +198,35 @@ period becomes a tradable claim — is inherently a piece of financial paper. Ma
 live receipt the hero artifact and wrapping the evidence in a clearing-house print
 language gives reviewers an immediate, memorable identity without sacrificing the
 evidence-first hierarchy or accessibility.
+
+## D-023 — Vercel deployment: static `web/public` + one Node function, shared engine
+
+**Accepted 2026-12-16.** The demo is deployable by importing the GitHub repository into
+Vercel with no build step and no local ignored files. `vercel.json` selects the "Other"
+framework (`null`), an empty `buildCommand`, output directory `web/public`, Fluid
+compute, and a `maxDuration` of 200 seconds for `api/demo.mjs` (above the default 180 s
+scenario timeout, within Hobby's 300 s limit). Rewrites map `/api/state`,
+`/api/scenario/:name`, and `/healthz` onto that single function using query keys, and
+matching static headers preserve font caching and `nosniff` behavior.
+
+To avoid two copies of the state machine, contracts client, and evidence formatting,
+the former `web/server.mjs` logic is split into `web/demo-core.mjs` (shared engine and
+preflight) and `web/demo-api.mjs` (HTTP-agnostic routing, JSON headers, cooldown,
+error shaping). `web/server.mjs` remains the local Node adapter (static serving and
+evidence append); `api/demo.mjs` is the Vercel Web Standard `fetch` adapter. Both use
+the same JSON shapes and error messages as before, so `web/public/app.js` is unchanged.
+
+Public deployment metadata moves to committed `config/testnet.mjs` (public addresses
+and contract ids only). The local server still prefers `deployments/<name>.json` when
+present, so `npm run setup` workflows are unchanged, while a fresh clone or Vercel
+deployment can read state and accept scenario writes without ignored files. Secrets
+stay only in environment variables (`DEMO_*_SECRET`); `.env.example` documents the
+names, and no key material is committed. Node is pinned to `24.x` in `package.json`,
+the lockfile, CI, and thus Vercel, because Vercel otherwise defaults to Node 26, whose
+`fetch` negotiates HTTP/2 with empty `statusText`.
+
+Hosted limitations are explicit: evidence is returned but not appended (read-only
+filesystem), `lastRun`/queue/cooldown live per warm instance (no distributed lock), and
+the unauthenticated scenario writes spend throwaway testnet keys, so the deployment is
+demo-only. Actual hosted import remains a user step; no Vercel credentials were used in
+this environment.

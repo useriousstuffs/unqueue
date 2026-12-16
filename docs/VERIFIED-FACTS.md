@@ -25,7 +25,9 @@ usage.
   `soroban-sdk` 30.0.0 (2026-11-24), `soroban-token-sdk` 30.0.0 (2026-11-24).
 - ✅ npm current: `@stellar/stellar-sdk` 17.5.0, engine `>=22.12.0`. The
   Guarded Feed reference pins `"@stellar/stellar-sdk": "17.5.0"` and runs
-  `.mjs` scripts on Node `>=22`.
+  `.mjs` scripts on Node `>=22`. This repo pins `engines.node: "24.x"` in
+  `package.json`/lockfile and CI (and therefore Vercel) to avoid an untested
+  Node 26 runtime; Node 24.x still satisfies the SDK engine range.
 
 ## 2. Network endpoints (live checks)
 
@@ -302,15 +304,27 @@ follow-up because setup currently uses verified CLI flags rather than the JS SDK
 
 ## 12. Demo API and live scenario facts (checked 2026-12-16)
 
-- `web/server.mjs` serves state reads (`GET /api/state`) without signing keys using
-  only `deployments/<name>.json`. Scenario writes (`POST /api/scenario/<name>` for
-  `normal`, `freeze`, `clawback`, `cap`, `book`) require all six `DEMO_*_SECRET`
-  environment variables. A missing role key fails the write with HTTP 500 and
-  `missing DEMO_<ROLE>_SECRET for write scenarios`.
+- The demo engine lives in `web/demo-core.mjs`, the shared HTTP dispatcher in
+  `web/demo-api.mjs`, the local server adapter in `web/server.mjs`, and the Vercel
+  function adapter in `api/demo.mjs`. The local server reads public deployment metadata
+  from `deployments/<name>.json` if present, otherwise from the committed
+  `config/testnet.mjs`.
+- `web/server.mjs` serves state reads (`GET /api/state`) without signing keys using only
+  public deployment metadata. Scenario writes (`POST /api/scenario/<name>` for
+  `normal`, `freeze`, `clawback`, `cap`, `book`) preflight only the roles that scenario
+  signs with: `normal`/`book` need `admin`, `agent`, `holder`, `lp`; `freeze` needs
+  `agent`, `rwaIssuer`, `holder`; `clawback` needs `agent`, `holder`, `rwaIssuer`; `cap`
+  needs `agent`, `holder`. `DEMO_USDC_ISSUER_SECRET` is not read by scenario
+  preflight or writes (setup uses Stellar CLI identities), but `.env.example` and the
+  Vercel instructions include all six
+  `DEMO_*_SECRET` names. A missing role key fails the write with HTTP 500 and
+  `missing DEMO_<ROLE>_SECRET for write scenarios`; an unparseable key fails with
+  `invalid DEMO_<ROLE>_SECRET for write scenarios`.
 - Runs are serialized with a per-client cooldown (`DEMO_SCENARIO_COOLDOWN_MS`,
-  default 10 s) and timeout (`DEMO_SCENARIO_TIMEOUT_MS`, default 180 s). Each completed
-  run appends a `### Demo API <ISO timestamp> — <name>` section with every step and
-  explorer link to `docs/TESTNET-EVIDENCE.md`.
+  default 10 s) and timeout (`DEMO_SCENARIO_TIMEOUT_MS`, default 180 s). The local
+  server appends a `### Demo API <ISO timestamp> — <name>` section with every step and
+  explorer link to `docs/TESTNET-EVIDENCE.md`; the Vercel handler returns the run in the
+  response but does not append (read-only hosted filesystem).
 - All five scenarios passed live against the 2026-12-15 deployment on 2026-12-16:
   `normal` 10 steps, `freeze` 6 steps (expected `RwaNotAuthorized #14`), `clawback`
   7 steps (expected `RwaShortfall #13`), `cap` 4 steps (expected `CapExceeded #11`),
@@ -318,3 +332,43 @@ follow-up because setup currently uses verified CLI flags rather than the JS SDK
 - One `freeze` attempt failed transiently at `Request after re-authorization` with an
   SDK `TransactionError` (`Cannot read properties of undefined (reading 'type')`);
   an immediate retry passed all 6 steps. Not yet root-caused.
+
+## 13. Vercel deployment facts (checked 2026-12-16)
+
+From official Vercel docs and the `vercel.json` schema (listed in `SOURCES.md` §8),
+plus local checks of the committed config and handler:
+
+- 📚 `vercel.json` accepts `"framework": null` (selects the "Other" preset, no
+  framework detection), `"buildCommand": ""` (skips the build step),
+  `"outputDirectory": "web/public"`, `"fluid": true`, and
+  `"functions": { "api/demo.mjs": { "maxDuration": 200 } }` (integer seconds, within
+  the Hobby 300 s maximum).
+- 📚 `.mjs` is supported for Vercel Node.js function entry points using native ES
+  modules; the Web Standard handler shape is `export default { fetch(request) { ... } }`
+  returning a `Response`.
+- 📚 `package.json` `engines.node: "24.x"` selects the latest Node 24.x release on
+  Vercel. Node 26's built-in `fetch` negotiates HTTP/2 and returns an empty
+  `response.statusText`; pinning 24.x avoids relying on that behavior/untested runtime.
+- 📚 Same-application rewrites can pass named path parameters and fixed query values in
+  the destination. The committed rewrites map `/api/state`, `/api/scenario/:name`, and
+  `/healthz` to `/api/demo?...` query keys (`__route`, `__scenario`); `api/demo.mjs`
+  reads them back and also accepts direct paths.
+- 📚 Vercel Functions have a read-only filesystem with writable `/tmp` scratch space,
+  per instance and non-persistent. Accordingly hosted runs return evidence in the JSON
+  response without appending `docs/TESTNET-EVIDENCE.md`.
+- 📚 Request headers include `x-real-ip` and `x-vercel-forwarded-for` (both described as
+  the visitor IP; `x-vercel-forwarded-for` is not overwritten by an upstream proxy),
+  with `x-forwarded-for` as fallback. `api/demo.mjs` uses that order for the per-client
+  cooldown key.
+- ✅ Committed `config/testnet.mjs` contains only public testnet fields (`network`,
+  `rpcUrl`, `deployment`, `assets`, `contracts`, `accounts`) and matches
+  `deployments/testnet.json` when present; no identity secrets, secret keys, or
+  transaction records are committed.
+- ✅ `node --test` covers shared API dispatch (routing, JSON headers, cooldown 429,
+  unknown scenario 404, preflight failure without consuming cooldown, error status and
+  details), engine preflight/role mapping/formatting, `vercel.json` assertions,
+  config-publicness, local deployment parity, and the Vercel handler's health and
+  missing-secret behavior.
+- ⚠️ Not verified here: an actual hosted Vercel import/deploy and live requests against
+  a Vercel URL (no Vercel account or credentials were used). The repo preparation is
+  schema/doc-checked and locally simulated only.

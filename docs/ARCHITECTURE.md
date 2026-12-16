@@ -502,13 +502,18 @@ register only genuine receipts.
   agent, the redemption payout in mock USDC, and the LP/holder accounts are all
   testnet keys driven by the demo server. No real RWA or real USDC.
 
-## 11. Frontend / one-click demo (planned, see `BUILD_PLAN.md`)
+## 11. Frontend / one-click demo
 
-Plain Node ESM HTTP server + static HTML/CSS/JS (no framework build step), using
-`@stellar/stellar-sdk` 17.5.0. The server holds seeded testnet keys (`.env` /
-generated deployment file, never committed), exposes a small JSON API and drives the
-contracts through `contract.Client.from` + `basicNodeSigner`. The page has no wallet
-requirement and runs scripted scenarios with tx links:
+Plain Node ESM server/function + static HTML/CSS/JS (no framework build step), using
+`@stellar/stellar-sdk` 17.5.0. The shared demo engine (`web/demo-core.mjs`) drives the
+contracts through `contract.Client.from` + `basicNodeSigner` and reads public deployment
+metadata from `deployments/<name>.json` when local or committed `config/testnet.mjs` on
+a fresh clone. Signing keys come only from `DEMO_*_SECRET` environment variables and
+never enter the repository. `web/demo-api.mjs` owns JSON routing, per-client cooldown,
+and error shaping; `web/server.mjs` serves the static UI locally and appends run
+evidence, while `api/demo.mjs` is the Vercel Web Standard `fetch` adapter (same API
+routes via `vercel.json` rewrites, evidence returned in the response only). The page
+has no wallet requirement and runs scripted scenarios with tx links:
 
 1. **Normal T+1**: open epoch → holder requests → LP bids at a discount → holder fills
    partly → cutoff passes → close → NAV attest → fund → both claim.
@@ -517,9 +522,9 @@ requirement and runs scripted scenarios with tx links:
 3. **Freeze / clawback**: issuer claws back RWA from the vault → shortfall blocks new
    requests and funding with a clear on-chain error → issuer restores → resumed; a
    funded epoch keeps paying claims.
-4. **Permissionless liquidation view**: shows the open bid book (best bid, depth,
-   implied discount) and lets a visitor account fill a bid with receipts they hold,
-   demonstrating an LP/liquidator path with no special role.
+4. **Open book**: registers a receipt market, escrows a USDC bid, and reads the order
+   book back, leaving one active escrowed bid visible.
 
-Deployment addresses and tx hashes from each run are shown on the page and recorded
-in `docs/TESTNET-EVIDENCE.md` for the submitted deployment.
+Deployment addresses and tx hashes from each run are shown on the page and, on the local
+server, recorded in `docs/TESTNET-EVIDENCE.md` for the submitted deployment. See
+`DECISIONS.md` D-022 (UI) and D-023 (Vercel deployment).
