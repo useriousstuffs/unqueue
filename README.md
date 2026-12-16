@@ -109,6 +109,13 @@ Open `http://localhost:8080`. The Day-10 API exposes `/api/state`,
 returns step-by-step explorer links and appends its public transaction log to
 the testnet evidence file.
 
+After building Wasm, verify the live deployment without submitting a
+transaction:
+
+```powershell
+npm run demo-check
+```
+
 ## Invariant coverage
 
 The Rust suites contain named tests for every invariant in

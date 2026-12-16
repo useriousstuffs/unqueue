@@ -138,7 +138,7 @@ Every day's exit criteria map back to those.
   request timeouts; rate-limit sanity for public demo; `/healthz`.
 - Browser smoke test + `scripts/demo-check.mjs` verifying deployed bytecode hashes
   and state.
-- Exit: demo passes `demo-check` and manual browser run.
+- [x] Exit: demo passes `demo-check` and manual browser run.
 
 ### Day 13 — Dec 27: README, CI, video
 - Finalize README (For judges table: contract IDs, tx hashes, screenshots, test

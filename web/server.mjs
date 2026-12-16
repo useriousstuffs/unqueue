@@ -25,6 +25,10 @@ const rpcUrl = process.env.STELLAR_RPC_URL ?? deployment.rpcUrl;
 const networkPassphrase = process.env.STELLAR_NETWORK_PASSPHRASE ?? Networks.TESTNET;
 const port = Number(process.env.PORT ?? 8080);
 const explorer = 'https://stellar.expert/explorer/testnet';
+const stateTimeoutMs = Number(process.env.DEMO_STATE_TIMEOUT_MS ?? 30_000);
+const scenarioTimeoutMs = Number(process.env.DEMO_SCENARIO_TIMEOUT_MS ?? 180_000);
+const scenarioCooldownMs = Number(process.env.DEMO_SCENARIO_COOLDOWN_MS ?? 10_000);
+const scenarioRate = new Map();
 
 const roleSecretNames = {
   admin: 'DEMO_ADMIN_SECRET',
@@ -177,10 +181,20 @@ async function expectedFailure(run, label, role, contractId, method, args, expec
 }
 
 async function ledgerSeconds() {
-  const response = await fetch('https://horizon-testnet.stellar.org/ledgers?order=desc&limit=1');
+  const response = await fetch('https://horizon-testnet.stellar.org/ledgers?order=desc&limit=1', {
+    signal: AbortSignal.timeout(10_000),
+  });
   if (!response.ok) throw new Error(`Horizon request failed: ${response.status}`);
   const page = await response.json();
   return Math.floor(new Date(page._embedded.records[0].closed_at).getTime() / 1000);
+}
+
+function withTimeout(promise, timeoutMs, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error(`${label} timed out after ${timeoutMs}ms`), { statusCode: 504 })), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 async function waitUntil(timestamp) {
@@ -402,19 +416,26 @@ const httpServer = createServer(async (request, response) => {
       return json(response, 200, { ok: true, network, deployment: deploymentName });
     }
     if (request.method === 'GET' && url.pathname === '/api/state') {
-      return json(response, 200, await state());
+      return json(response, 200, await withTimeout(state(), stateTimeoutMs, 'state request'));
     }
     if (request.method === 'POST' && url.pathname.startsWith('/api/scenario/')) {
       const name = url.pathname.slice('/api/scenario/'.length);
       if (!scenarios[name]) return json(response, 404, { error: `unknown scenario '${name}'` });
-      const run = await serial(() => runScenario(name));
+      const key = request.socket.remoteAddress ?? 'unknown';
+      const retryAt = scenarioRate.get(key) ?? 0;
+      if (retryAt > Date.now()) {
+        response.setHeader('retry-after', Math.ceil((retryAt - Date.now()) / 1000));
+        return json(response, 429, { error: 'scenario rate limit reached', retryAfterMs: retryAt - Date.now() });
+      }
+      scenarioRate.set(key, Date.now() + scenarioCooldownMs);
+      const run = await withTimeout(serial(() => runScenario(name)), scenarioTimeoutMs, `${name} scenario`);
       return json(response, 200, run);
     }
     if (request.method === 'GET' && await staticFile(response, url.pathname)) return;
     json(response, 404, { error: 'not found' });
   } catch (error) {
     console.error(error);
-    json(response, 500, { error: error.message, details: error.details ?? null });
+    json(response, error.statusCode ?? 500, { error: error.message, details: error.details ?? null });
   }
 });
 
