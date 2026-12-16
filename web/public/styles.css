@@ -73,6 +73,16 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-lineca
 .footer a { text-decoration: underline; text-underline-offset: 3px; }
 .metric-index { color: var(--quiet); }
 
+.nav-panel-top { align-items: center; }
+.nav-summary { display: flex; flex-direction: column; align-items: flex-end; margin-left: auto; padding-right: 8px; }
+.nav-summary strong { color: var(--ink); font: 500 20px Georgia, serif; letter-spacing: -.03em; }
+.nav-summary span { margin-top: 2px; color: var(--quiet); font: 9px ui-monospace, monospace; }
+.nav-summary .nav-positive { color: var(--green); }.nav-summary .nav-negative { color: var(--red); }.nav-summary .nav-flat { color: var(--quiet); }
+.nav-plot { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.chart-x-axis { position: relative; height: 20px; margin: 0 0 0 0; color: var(--quiet); font: 9px ui-monospace, monospace; }
+.chart-x-axis span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }.chart-x-axis span:first-child { transform: none; }.chart-x-axis span:last-child { transform: translateX(-100%); }
+.chart-baseline { stroke: var(--teal); stroke-dasharray: 3 4; stroke-opacity: .36; stroke-width: 1; vector-effect: non-scaling-stroke; }.chart-baseline-label { fill: var(--teal); font: 9px ui-monospace, monospace; letter-spacing: .08em; opacity: .85; }.chart-latest-label { fill: var(--teal); font: 9px ui-monospace, monospace; font-weight: 700; letter-spacing: .08em; }
+
 /* Responsive NAV chart: area fill, oracle line, adaptive labels, and latest-point focus. */
 .chart-wrap { height: 245px; padding-top: 24px; }
 .chart-axis { padding-bottom: 19px; color: var(--quiet); font-size: 9px; }
