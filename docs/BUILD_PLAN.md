@@ -124,7 +124,7 @@ Every day's exit criteria map back to those.
 - Endpoints: state summary (epochs, NAV, book, balances), scenario runners
   (`normal`, `freeze`, `clawback`, `cap`, `book`), step-by-step tx log with explorer
   links; errors surfaced with decoded contract error names.
-- Exit: API runs the happy path on testnet from the browser.
+- [x] Exit: API runs the happy path on testnet from the browser.
 
 ### Day 11 — Dec 25: demo UI
 - `web/public/`: single-page dashboard — epoch timeline, receipt balances, NAV

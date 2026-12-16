@@ -87,6 +87,28 @@ npm install
 npm test
 ```
 
+## Run the no-wallet demo server
+
+The server reads public deployment metadata from the ignored
+`deployments/testnet.json`. State reads need no secrets; scenario transactions
+need the six role secrets in the environment (they are never committed):
+
+```powershell
+$env:DEMO_ADMIN_SECRET = "S..."
+$env:DEMO_AGENT_SECRET = "S..."
+$env:DEMO_HOLDER_SECRET = "S..."
+$env:DEMO_LP_SECRET = "S..."
+$env:DEMO_RWA_ISSUER_SECRET = "S..."
+$env:DEMO_USDC_ISSUER_SECRET = "S..."
+npm start
+```
+
+Open `http://localhost:8080`. The Day-10 API exposes `/api/state`,
+`/api/scenario/normal`, `/api/scenario/freeze`, `/api/scenario/clawback`,
+`/api/scenario/cap`, `/api/scenario/book`, and `/healthz`. Each completed run
+returns step-by-step explorer links and appends its public transaction log to
+the testnet evidence file.
+
 ## Invariant coverage
 
 The Rust suites contain named tests for every invariant in

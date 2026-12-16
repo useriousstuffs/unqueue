@@ -12,7 +12,8 @@
     "setup": "node scripts/setup.mjs",
     "e2e": "node scripts/e2e.mjs",
     "spike": "node scripts/spike.mjs",
-    "scenarios": "node scripts/scenarios.mjs"
+    "scenarios": "node scripts/scenarios.mjs",
+    "start": "node web/server.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"
