@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#080b11">
+    <meta name="theme-color" content="#f7f8f5">
     <meta name="description" content="Unqueue is transparent exit liquidity for gated real-world assets on Stellar.">
     <title>Unqueue · Vault console</title>
     <link rel="stylesheet" href="/styles.css">
@@ -23,26 +23,16 @@
     </svg>
     <div class="noise"></div>
     <div class="app-shell">
-      <aside class="sidebar" id="sidebar">
-        <a class="brand" href="/"><span class="brand-mark">U</span><span class="brand-name">UNQUEUE</span></a>
-        <div class="sidebar-kicker">VAULT CONSOLE</div>
-        <nav class="side-nav" aria-label="Main navigation">
-          <a class="nav-item active" href="#overview"><svg><use href="#i-grid"/></svg><span>Overview</span><span class="nav-key">01</span></a>
-          <a class="nav-item" href="#epochs"><svg><use href="#i-layers"/></svg><span>Epochs</span></a>
-          <a class="nav-item" href="#book"><svg><use href="#i-book"/></svg><span>Liquidity book</span></a>
-          <a class="nav-item" href="#activity"><svg><use href="#i-activity"/></svg><span>Activity</span></a>
-        </nav>
-        <div class="sidebar-bottom">
-          <div class="rail-status"><span class="live-dot"></span><div><strong>Stellar testnet</strong><small id="rail-status">Live connection</small></div></div>
-          <a class="rail-link" href="https://stellar.expert/explorer/testnet" target="_blank" rel="noreferrer">Open explorer <svg><use href="#i-arrow-up-right"/></svg></a>
-          <div class="rail-meta">UNQ / DEMO BUILD<br>PUBLIC READ ACCESS</div>
-        </div>
-      </aside>
-
       <div class="main-column">
         <header class="topbar">
-          <div class="topbar-left"><button class="menu-button" id="menu-button" aria-label="Open navigation"><svg><use href="#i-menu"/></svg></button><span class="crumb-muted">Unqueue</span><span class="crumb-slash">/</span><span>Vault console</span></div>
-          <div class="topbar-right"><div class="network-pill"><span class="live-dot"></span><span id="network-name">TESTNET</span><span class="pill-divider"></span><span id="refresh-label">LIVE</span></div><button class="refresh-button" id="refresh-button" aria-label="Refresh"><svg><use href="#i-refresh"/></svg><span>Refresh</span></button></div>
+          <div class="topbar-left"><a class="brand" href="/"><span class="brand-mark">U</span><span class="brand-name">UNQUEUE</span></a><span class="topbar-divider"></span><span class="crumb-muted">VAULT CONSOLE</span></div>
+          <nav class="top-nav" aria-label="Main navigation">
+            <a class="nav-item active" href="#overview"><svg><use href="#i-grid"/></svg><span>Overview</span></a>
+            <a class="nav-item" href="#epochs"><svg><use href="#i-layers"/></svg><span>Epochs</span></a>
+            <a class="nav-item" href="#book"><svg><use href="#i-book"/></svg><span>Liquidity</span></a>
+            <a class="nav-item" href="#activity"><svg><use href="#i-activity"/></svg><span>Activity</span></a>
+          </nav>
+          <div class="topbar-right"><div class="rail-status"><span class="live-dot"></span><div><strong id="network-name">TESTNET</strong><small id="rail-status">Live connection</small></div></div><a class="rail-link" href="https://stellar.expert/explorer/testnet" target="_blank" rel="noreferrer">Explorer <svg><use href="#i-arrow-up-right"/></svg></a><div class="network-pill"><span id="refresh-label">LIVE</span></div><button class="refresh-button" id="refresh-button" aria-label="Refresh"><svg><use href="#i-refresh"/></svg><span>Refresh</span></button></div>
         </header>
 
         <main class="workspace">

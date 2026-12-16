@@ -114,7 +114,5 @@ function showToast(message) { const toast = $('#toast'); toast.textContent = mes
 document.querySelectorAll('[data-scenario]').forEach((button) => button.addEventListener('click', () => runScenario(button.dataset.scenario, button)));
 document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => { const value = $(`#${button.dataset.copy}`).textContent; try { await navigator.clipboard.writeText(value); showToast('Address copied'); } catch { showToast('Copy unavailable — select the address manually'); } }));
 $('#refresh-button').addEventListener('click', async () => { $('#refresh-label').textContent = 'SYNCING'; $('#refresh-button svg').style.transform = 'rotate(180deg)'; await loadState(); $('#refresh-label').textContent = 'LIVE'; $('#refresh-button svg').style.transform = ''; });
-$('#menu-button').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-document.querySelectorAll('.side-nav a').forEach((link) => link.addEventListener('click', () => $('#sidebar').classList.remove('open')));
 loadState();
 setInterval(loadState, 30_000);
