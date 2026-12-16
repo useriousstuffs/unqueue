@@ -3,15 +3,81 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Unqueue Testnet Demo</title>
+    <meta name="theme-color" content="#08111d">
+    <title>Unqueue · Stellar testnet demo</title>
+    <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <main>
-      <h1>Unqueue</h1>
-      <p>Permissionless exit liquidity for gated assets on Stellar.</p>
-      <p>This Day-10 shell exposes the live state API. The dashboard arrives in Day 11.</p>
-      <p><a href="/api/state">Open live state JSON</a></p>
-      <p><a href="/healthz">Check server health</a></p>
+    <div class="grain"></div>
+    <header class="topbar shell">
+      <a class="brand" href="/" aria-label="Unqueue home"><span class="brand-mark">U</span><span>UNQUEUE</span></a>
+      <div class="network-pill"><span class="live-dot"></span><span id="network-name">TESTNET</span><span class="slash">/</span><span id="refresh-label">LIVE</span></div>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div class="eyebrow">GATED ASSET REDEMPTION · STELLAR</div>
+        <h1>Exit liquidity,<br><em>without the queue.</em></h1>
+        <p class="hero-copy">A transparent redemption vault for assets that cannot promise instant liquidity. Deposit, price, and settle in public.</p>
+        <div class="hero-links"><a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noreferrer">Explore on Stellar Expert ↗</a><a href="#disclosures">Read disclosures ↓</a></div>
+      </section>
+
+      <section class="metric-grid" aria-label="Vault summary">
+        <article class="metric-card accent-card"><div class="card-label">VAULT STATUS</div><div class="metric-value" id="vault-status">Loading…</div><div class="metric-sub" id="vault-epoch">Fetching on-chain state</div></article>
+        <article class="metric-card"><div class="card-label">LATEST NAV</div><div class="metric-value" id="nav-value">—</div><div class="metric-sub">USDC per whole RWA</div></article>
+        <article class="metric-card"><div class="card-label">VAULT RWA</div><div class="metric-value" id="vault-rwa">—</div><div class="metric-sub">unfunded redemption inventory</div></article>
+        <article class="metric-card"><div class="card-label">OPEN BID DEPTH</div><div class="metric-value" id="bid-depth">—</div><div class="metric-sub" id="best-bid">No active market yet</div></article>
+      </section>
+
+      <div class="dashboard-grid">
+        <section class="panel epochs-panel" id="epochs">
+          <div class="panel-heading"><div><div class="eyebrow">01 · QUEUE</div><h2>Epoch timeline</h2></div><span class="tiny-status" id="state-time">—</span></div>
+          <div class="epoch-list" id="epoch-list"><div class="empty-state">Reading the vault ledger…</div></div>
+        </section>
+
+        <section class="panel nav-panel" id="nav-history">
+          <div class="panel-heading"><div><div class="eyebrow">02 · VALUATION</div><h2>NAV history</h2></div><span class="unit-tag">USDC / RWA</span></div>
+          <div class="nav-chart" id="nav-chart"><div class="empty-state">No attestations yet.</div></div>
+          <div class="chart-foot"><span>Attested value used at funding</span><span id="nav-count">0 points</span></div>
+        </section>
+
+        <section class="panel balances-panel">
+          <div class="panel-heading"><div><div class="eyebrow">03 · LEDGER</div><h2>Receipt balances</h2></div></div>
+          <div class="balance-list" id="balances"></div>
+          <div class="address-line"><span>VAULT</span><code id="vault-address">—</code><button class="copy-button" data-copy="vault-address" title="Copy address">copy</button></div>
+          <div class="address-line"><span>BOOK</span><code id="book-address">—</code><button class="copy-button" data-copy="book-address" title="Copy address">copy</button></div>
+        </section>
+
+        <section class="panel book-panel" id="book">
+          <div class="panel-heading"><div><div class="eyebrow">04 · LIQUIDITY</div><h2>Discount book</h2></div><span class="unit-tag">PERMISSIONLESS VIEW</span></div>
+          <div class="book-summary"><div><span class="book-big" id="book-best">—</span><span class="book-caption">best bid</span></div><div><span class="book-big" id="book-depth">—</span><span class="book-caption">USDC depth</span></div><div><span class="book-big" id="book-markets">—</span><span class="book-caption">markets</span></div></div>
+          <div class="table-wrap"><table><thead><tr><th>RECEIPT MARKET</th><th>BID</th><th>REMAINING</th><th>LP</th></tr></thead><tbody id="bid-table"><tr><td colspan="4" class="empty-cell">No bids posted yet.</td></tr></tbody></table></div>
+        </section>
+      </div>
+
+      <section class="scenario-section" id="scenarios">
+        <div class="section-heading"><div><div class="eyebrow">LIVE WALKTHROUGHS</div><h2>Run a scenario</h2><p>Server-held testnet identities make the mechanics visible without a wallet.</p></div><div class="scenario-state" id="scenario-state">Ready</div></div>
+        <div class="scenario-grid">
+          <button class="scenario-card featured" data-scenario="normal"><span class="scenario-number">01</span><strong>Normal T+1</strong><span>Open · request · bid · fund · claim</span><i>Run path →</i></button>
+          <button class="scenario-card" data-scenario="freeze"><span class="scenario-number">02</span><strong>Gate rollover</strong><span>Freeze authorization, then resume</span><i>Run path →</i></button>
+          <button class="scenario-card" data-scenario="clawback"><span class="scenario-number">03</span><strong>Freeze / clawback</strong><span>Shortfall protection in action</span><i>Run path →</i></button>
+          <button class="scenario-card" data-scenario="cap"><span class="scenario-number">04</span><strong>Capacity cap</strong><span>See an over-cap request rejected</span><i>Run path →</i></button>
+          <button class="scenario-card" data-scenario="book"><span class="scenario-number">05</span><strong>Open book</strong><span>Post and inspect discount liquidity</span><i>Run path →</i></button>
+        </div>
+      </section>
+
+      <section class="panel feed-panel" id="activity">
+        <div class="panel-heading"><div><div class="eyebrow">05 · PROOF</div><h2>Transaction feed</h2></div><span class="unit-tag">PUBLIC EVIDENCE</span></div>
+        <div class="feed" id="feed"><div class="empty-state">Scenario transactions will appear here with explorer links.</div></div>
+      </section>
+
+      <section class="disclosures" id="disclosures">
+        <div class="eyebrow">DISCLOSURES</div>
+        <div class="disclosure-grid"><p><strong>Mock issuer.</strong> UNQRWA and UNQUSD are demo assets issued on Stellar testnet. They have no real-world value and are not an offer of any financial product.</p><p><strong>Server-operated demo.</strong> Scenario buttons submit transactions from seeded testnet accounts. State reads are public; secrets stay in the server environment.</p><p><strong>Rounding and gates.</strong> The contracts enforce decimal-aware rounding, NAV freshness, authorization, caps, funding floors, and clawback shortfall checks on-chain.</p></div>
+      </section>
     </main>
+    <footer class="shell footer"><span>UNQUEUE / TESTNET DEMO</span><span>Built for transparent exits on Stellar</span></footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/app.js"></script>
   </body>
 </html>

@@ -8,7 +8,7 @@
 //
 // Run: npm start
 
-import { contract, Keypair, Networks, rpc } from '@stellar/stellar-sdk';
+import { contract, Keypair, Networks } from '@stellar/stellar-sdk';
 import { appendFile, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -51,7 +51,6 @@ const rwaId = deployment.assets.rwa.sac;
 const usdcId = deployment.assets.usdc.sac;
 const clients = new Map();
 const scenarioQueue = { promise: Promise.resolve() };
-const recentRuns = new Map();
 let lastRun = null;
 
 const vaultErrors = {
@@ -330,23 +329,16 @@ async function state() {
     readCall('admin', bookId, 'next_bid_id'),
   ]);
   const next = Number(nextEpochId);
-  const epochs = [];
-  for (let id = Math.max(1, next - 10); id < next; id += 1) {
-    try {
-      epochs.push(await readCall('admin', vaultId, 'epoch', { id: BigInt(id) }));
-    } catch {
-      // A pruned/archived historical row should not make the dashboard fail.
-    }
-  }
+  const firstEpoch = Math.max(1, next - 10);
+  const epochs = (await Promise.all(Array.from(
+    { length: Math.max(0, next - firstEpoch) },
+    (_, index) => readCall('admin', vaultId, 'epoch', { id: BigInt(firstEpoch + index) }).catch(() => null),
+  ))).filter(Boolean);
   const receipts = epochs.map((epoch) => epoch.receipt);
-  const books = [];
-  for (const receipt of receipts.slice(-5)) {
-    try {
-      books.push({ receipt, bids: await readCall('admin', bookId, 'bids', { receipt, offset: 0, limit: 20 }) });
-    } catch {
-      // Receipt markets are optional until registered.
-    }
-  }
+  const books = (await Promise.all(receipts.slice(-5).map(async (receipt) => {
+    try { return { receipt, bids: await readCall('admin', bookId, 'bids', { receipt, offset: 0, limit: 20 }) }; }
+    catch { return null; }
+  }))).filter(Boolean);
   const token = async (contractId, id) => readCall('admin', contractId, 'balance', { id });
   const [holderRwa, holderUsdc, lpUsdc] = await Promise.all([
     token(rwaId, roleAddress('holder')),
@@ -392,7 +384,9 @@ async function staticFile(response, pathname) {
   try {
     const data = await readFile(path.join(publicPath, relative));
     const contentType = relative.endsWith('.html') ? 'text/html; charset=utf-8'
-      : relative.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/plain; charset=utf-8';
+      : relative.endsWith('.css') ? 'text/css; charset=utf-8'
+        : relative.endsWith('.js') ? 'text/javascript; charset=utf-8'
+          : 'text/plain; charset=utf-8';
     response.writeHead(200, { 'content-type': contentType });
     response.end(data);
     return true;

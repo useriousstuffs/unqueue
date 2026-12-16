@@ -131,7 +131,7 @@ Every day's exit criteria map back to those.
   history, bid book with best bid/depth, scenario buttons, tx feed, disclosures
   (mock issuer agent/fund/USDC).
 - Visual polish + mobile sanity; no build step, no external CDN dependency.
-- Exit: a judge can click through all scenarios without a wallet or docs.
+- [x] Exit: a judge can click through all scenarios without a wallet or docs.
 
 ### Day 12 — Dec 26: demo hardening
 - Idempotent/re-runnable scenario runs; friendly error states; loading states;
