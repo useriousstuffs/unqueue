@@ -1,8 +1,8 @@
 :root {
-  --bg: #f7f8f5;
-  --surface: #ffffff;
-  --surface-2: #f3f6f3;
-  --surface-3: #eaf0ec;
+  --bg: #f4f8f4;
+  --surface: #fffefa;
+  --surface-2: #f0f7f2;
+  --surface-3: #e5f1ea;
   --line: #dbe3de;
   --line-soft: #e8eeea;
   --ink: #17201f;
@@ -73,6 +73,22 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-lineca
 .footer a { text-decoration: underline; text-underline-offset: 3px; }
 .metric-index { color: var(--quiet); }
 
+/* Responsive NAV chart: area fill, oracle line, adaptive labels, and latest-point focus. */
+.chart-wrap { height: 245px; padding-top: 24px; }
+.chart-axis { padding-bottom: 19px; color: var(--quiet); font-size: 9px; }
+.nav-chart { display: block; min-width: 0; padding: 0 0 19px; background: none; }
+.nav-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart-grid-line { stroke: #dfe8e2; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.chart-grid-label { fill: var(--quiet); font: 10px ui-monospace, monospace; letter-spacing: .02em; }
+.chart-area { fill: url(#nav-area); animation: chart-reveal .8s cubic-bezier(.2,.7,.2,1) both; }
+.chart-line { fill: none; stroke: var(--teal); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.3; vector-effect: non-scaling-stroke; animation: chart-reveal .9s cubic-bezier(.2,.7,.2,1) both; }
+.chart-point-halo { fill: var(--surface); stroke: var(--teal); stroke-width: 1.5; opacity: .4; vector-effect: non-scaling-stroke; }
+.chart-point-core { fill: var(--teal); stroke: var(--surface); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.chart-point.latest .chart-point-halo { fill: var(--teal); opacity: .18; stroke-width: 1; }
+.chart-point.latest .chart-point-core { stroke: var(--teal); }
+.chart-legend-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--teal); vertical-align: 1px; }
+@keyframes chart-reveal { from { opacity: 0; } to { opacity: 1; } }
+
 /* Header navigation: the console keeps its orientation without a permanent rail. */
 .app-shell { display: block; }
 .topbar { position: sticky; z-index: 10; top: 0; height: 76px; padding: 0 4.2vw; background: #fbfcf9e8; box-shadow: 0 8px 24px #203b2c08; backdrop-filter: blur(18px); }
@@ -81,8 +97,8 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-lineca
 @media (max-width: 650px) { .topbar { height: auto; min-height: 67px; flex-wrap: wrap; padding-top: 11px; padding-bottom: 0; }.topbar-left { min-width: 0; }.topbar-left .crumb-muted, .topbar-divider { display: none; }.topbar-right { flex: 0 0 auto; }.topbar-right .rail-status small, .topbar-right .network-pill { display: none; }.topbar-right .refresh-button { padding-left: 9px; }.top-nav { order: 3; width: 100%; height: 43px; margin-top: 10px; overflow-x: auto; border-top: 1px solid var(--line-soft); }.top-nav .nav-item { flex: 0 0 auto; height: 43px; padding-inline: 14px; }.workspace { width: min(calc(100% - 28px), var(--content)); } }
 
 /* Lighter editorial palette: warm paper, ink, and one disciplined market accent. */
-body::before { background: radial-gradient(ellipse 60% 55% at 80% -5%, #dceee8 0, transparent 68%), radial-gradient(ellipse 45% 50% at 12% 45%, #eef2f0 0, transparent 70%); }
-body::after { opacity: .34; background-image: linear-gradient(#183f3510 1px, transparent 1px), linear-gradient(90deg, #183f3510 1px, transparent 1px); }
+body::before { background: radial-gradient(ellipse 55% 50% at 79% -4%, #bfe9d8 0, transparent 67%), radial-gradient(ellipse 46% 42% at 8% 13%, #fff0cf 0, transparent 63%), radial-gradient(ellipse 50% 55% at 57% 92%, #d9e8ff 0, transparent 70%); }
+body::after { opacity: .28; background-image: linear-gradient(#1f65500d 1px, transparent 1px), linear-gradient(90deg, #1f65500d 1px, transparent 1px); }
 .sidebar { background: #fbfcf9e6; box-shadow: 8px 0 30px #17332908; }
 .nav-item:hover, .nav-item.active { border-color: #cdded6; background: #edf5f1; }
 .rail-meta { color: #9aa7a1; }
