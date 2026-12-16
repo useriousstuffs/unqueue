@@ -52,10 +52,21 @@ function renderNav(epochs = [], nav = {}) {
     time: epoch.nav_as_of,
     epoch: epoch.id,
   })).filter((point) => point.value > 0);
-  if (nav?.value && !points.some((point) => point.value === Number(nav.value) && point.time === nav.as_of)) points.push({ value: Number(nav.value), time: nav.as_of, current: true });
+  if (nav?.value && !points.some((point) => point.value === Number(nav.value) && point.time === nav.as_of)) points.push({ value: Number(nav.value), time: nav.as_of, epoch: epochs.length ? Number(epochs.at(-1).id) : 1, current: true });
   points.sort((a, b) => Number(a.time ?? 0) - Number(b.time ?? 0));
   const chart = $('#nav-chart');
-  if (!points.length) { chart.innerHTML = '<div class="empty-state">No attestations yet.</div>'; $('#nav-count').textContent = '0 points'; $('#nav-axis').innerHTML = '<span>—</span><span>—</span><span>—</span>'; $('#nav-x-axis').innerHTML = ''; $('#nav-current-value').textContent = '—'; $('#nav-change').textContent = 'Awaiting first attestation'; return; }
+  if (!points.length) {
+    chart.innerHTML = '<div class="empty-state">No attestations yet.</div>';
+    $('#nav-count').textContent = '0 points';
+    $('#nav-axis').innerHTML = '<span>—</span><span>—</span><span>—</span>';
+    $('#nav-x-axis').innerHTML = '';
+    $('#nav-current-value').textContent = '—';
+    $('#nav-change').className = '';
+    $('#nav-change').textContent = 'Awaiting first attestation';
+    $('#nav-asof').textContent = 'No attestation yet';
+    $('#nav-attestations').innerHTML = '<tr><td colspan="4" class="empty-cell">No attestations yet.</td></tr>';
+    return;
+  }
   const values = points.map((point) => point.value / 10 ** units);
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -67,30 +78,45 @@ function renderNav(epochs = [], nav = {}) {
   const padX = 18;
   const padY = 18;
   const plotHeight = height - padY * 2;
-  const xFor = (index) => points.length === 1 ? width / 2 : padX + index * ((width - padX * 2) / (points.length - 1));
+  const epochNumbers = points.map((point) => Number(point.epoch)).filter(Number.isFinite);
+  const firstEpoch = Math.min(...epochNumbers);
+  const lastEpoch = Math.max(...epochNumbers);
+  const epochSpan = Math.max(lastEpoch - firstEpoch, 1);
+  const xFor = (point) => points.length === 1 ? width / 2 : padX + ((Number(point.epoch) - firstEpoch) / epochSpan) * (width - padX * 2);
   const yFor = (value) => padY + ((top - value) / (top - bottom)) * plotHeight;
-  const coordinates = points.map((point, index) => ({ ...point, x: xFor(index), y: yFor(point.value / 10 ** units) }));
-  const linePath = coordinates.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ');
-  const areaPath = `${linePath} L ${coordinates.at(-1).x.toFixed(2)} ${height - padY} L ${coordinates[0].x.toFixed(2)} ${height - padY} Z`;
-  const grid = [0, 1, 2, 3].map((index) => {
-    const y = padY + index * (plotHeight / 3);
-    return `<line class="chart-grid-line" x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}"/><text class="chart-grid-label" x="${width - padX}" y="${y - 7}" text-anchor="end">${(top - index * ((top - bottom) / 3)).toFixed(2)}</text>`;
+  const coordinates = points.map((point) => ({ ...point, x: xFor(point), y: yFor(point.value / 10 ** units) }));
+  const segments = coordinates.slice(0, -1).map((point, index) => {
+    const next = coordinates[index + 1];
+    return Number(next.epoch) - Number(point.epoch) === 1 ? `<path class="chart-line" d="M ${point.x.toFixed(2)} ${point.y.toFixed(2)} L ${next.x.toFixed(2)} ${next.y.toFixed(2)}"/>` : '';
+  }).join('');
+  const gaps = coordinates.slice(0, -1).map((point, index) => {
+    const next = coordinates[index + 1];
+    const missing = Number(next.epoch) - Number(point.epoch) - 1;
+    if (missing <= 0) return '';
+    const x = (point.x + next.x) / 2;
+    return `<g class="chart-gap"><line x1="${x}" y1="${padY + 7}" x2="${x}" y2="${height - padY - 3}"/><text x="${x}" y="${height - padY - 12}" text-anchor="middle">${missing} epoch${missing === 1 ? '' : 's'} missing</text></g>`;
+  }).join('');
+  const grid = [0, 1, 2, 3, 4].map((index) => {
+    const y = padY + index * (plotHeight / 4);
+    return `<line class="chart-grid-line" x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}"/>`;
   }).join('');
   const baseline = 1 >= bottom && 1 <= top ? `<line class="chart-baseline" x1="${padX}" y1="${yFor(1)}" x2="${width - padX}" y2="${yFor(1)}"/><text class="chart-baseline-label" x="${padX + 7}" y="${yFor(1) - 7}">PAR</text>` : '';
-  const dots = coordinates.map((point, index) => `<g class="chart-point ${index === coordinates.length - 1 ? 'latest' : ''}"><circle class="chart-point-halo" cx="${point.x}" cy="${point.y}" r="${index === coordinates.length - 1 ? 9 : 5}"/><circle class="chart-point-core" cx="${point.x}" cy="${point.y}" r="${index === coordinates.length - 1 ? 3.5 : 2.5}"/><title>${navAmount(point.value)} USDC / RWA${point.time ? ` · ${date(point.time)}` : ''}${point.epoch ? ` · Epoch ${point.epoch}` : ''}</title></g>`).join('');
-  const latestLabel = `<text class="chart-latest-label" x="${Math.min(width - padX - 5, coordinates.at(-1).x)}" y="${Math.max(14, coordinates.at(-1).y - 15)}" text-anchor="end">LATEST</text>`;
-  chart.innerHTML = `<svg class="nav-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Net asset value history. Current value ${navAmount(points.at(-1).value)} USDC per RWA"><defs><linearGradient id="nav-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--teal)" stop-opacity=".24"/><stop offset="1" stop-color="var(--teal)" stop-opacity="0"/></linearGradient></defs>${grid}${baseline}<path class="chart-area" d="${areaPath}"/><path class="chart-line" d="${linePath}"/>${dots}${latestLabel}</svg>`;
+  const dots = coordinates.map((point, index) => `<g class="chart-point ${index === coordinates.length - 1 ? 'latest' : ''}" tabindex="0"><circle class="chart-point-halo" cx="${point.x}" cy="${point.y}" r="${index === coordinates.length - 1 ? 9 : 5}"/><circle class="chart-point-core" cx="${point.x}" cy="${point.y}" r="${index === coordinates.length - 1 ? 3.5 : 2.5}"/><title>${navAmount(point.value)} USDC / RWA · Epoch ${escapeHTML(point.epoch)} · ${date(point.time)}</title></g>`).join('');
+  const latestLabel = `<text class="chart-latest-label" x="${Math.min(width - padX - 5, coordinates.at(-1).x)}" y="${Math.max(14, coordinates.at(-1).y - 15)}" text-anchor="end">LATEST · ${navAmount(points.at(-1).value)}</text>`;
+  chart.innerHTML = `<svg class="nav-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Net asset value attestations. Current value ${navAmount(points.at(-1).value)} USDC per RWA"><defs><filter id="nav-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${grid}${gaps}${baseline}${segments}${dots}${latestLabel}</svg>`;
   const axisValues = [top, (top + bottom) / 2, bottom];
   $('#nav-axis').innerHTML = axisValues.map((value) => `<span>${value.toFixed(2)}</span>`).join('');
-  const xLabels = points.length <= 4 ? points : [points[0], points[Math.floor(points.length / 2)], points.at(-1)];
-  $('#nav-x-axis').innerHTML = xLabels.map((point) => `<span style="left:${xFor(points.indexOf(point)) / width * 100}%">${escapeHTML(point.epoch ? `Epoch ${point.epoch}` : date(point.time))}</span>`).join('');
+  const xLabels = points.length <= 6 ? points : [points[0], points[Math.floor(points.length / 2)], points.at(-1)];
+  $('#nav-x-axis').innerHTML = xLabels.map((point) => `<span style="left:${xFor(point) / width * 100}%"><strong>${point.current ? 'Current' : `Epoch ${escapeHTML(point.epoch)}`}</strong><small>${escapeHTML(date(point.time))}</small></span>`).join('');
   const first = values[0];
   const latest = values.at(-1);
   const change = first ? ((latest - first) / first) * 100 : 0;
   $('#nav-current-value').textContent = `${latest.toFixed(2)} USDC`;
   $('#nav-change').className = Math.abs(change) < .005 ? 'nav-flat' : change > 0 ? 'nav-positive' : 'nav-negative';
   $('#nav-change').textContent = Math.abs(change) < .005 ? '— 0.00% · unchanged' : `${change > 0 ? '↗' : '↘'} ${Math.abs(change).toFixed(2)}% since first attestation`;
+  $('#nav-asof').textContent = `As of ${date(points.at(-1).time)}`;
   $('#nav-count').textContent = `${points.length} point${points.length === 1 ? '' : 's'}`;
+  $('#nav-attestations').innerHTML = points.slice().reverse().map((point) => `<tr><td><strong>Epoch ${escapeHTML(point.epoch)}</strong></td><td>${navAmount(point.value)} USDC</td><td>${escapeHTML(date(point.time))}</td><td><span class="table-status">Recorded</span></td></tr>`).join('');
 }
 
 function renderBalances(balances = {}) {

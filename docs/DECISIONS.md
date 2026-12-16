@@ -163,3 +163,13 @@ asset flag → SAC → authorize contract → freeze → clawback sequence,
 `set_authorized` before first balance, balance-delta transfer checks,
 `deploy_contract` receipt deployment and friendbot funding. The reproducible
 spike remains in the codebase as a regression/evidence tool.
+
+## D-022 — Judge-facing console: evidence before decoration
+**Accepted 2026-12-16.** The no-wallet dashboard uses a warm analytical canvas, a compact
+live-state brief, restrained KPI hierarchy, and evidence-led panels. NAV history is shown
+as discrete agent attestations rather than a continuous area trend: points are placed by
+epoch, adjacent points are connected only when no epoch is missing, and missing epochs are
+labelled. A current-value summary and an accessible attestation table accompany the plot.
+Rationale: Carbon's dashboard and chart guidance prioritizes hierarchy, direct labels,
+consistent color, and explicit gaps over decorative density; Unqueue's sparse live data
+must not imply valuations that were never attested.

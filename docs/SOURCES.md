@@ -137,3 +137,18 @@ git -C references/repos/<name> rev-parse HEAD   # update the table above
 # Re-download an official doc
 Invoke-WebRequest -Uri 'https://developers.stellar.org/docs/tokens/control-asset-access.md' -OutFile 'references/docs/stellar-docs-control-asset-access.md'
 ```
+
+## 7. Design research consulted (2026-12-16)
+
+| Source | URL | Applied principle |
+|---|---|---|
+| Carbon Design System — dashboards | <https://carbondesignsystem.com/building-blocks/data-visualization/dashboards/> | Establish hierarchy, limit metrics, use consistent color, and use whitespace to clarify priority |
+| Carbon Design System — chart anatomy | <https://carbondesignsystem.com/building-blocks/data-visualization/chart-anatomy/> | Keep titles qualitative, use direct labels where possible, and provide axes, ticks, and tooltips as context |
+| Carbon Design System — axes and labels | <https://carbondesignsystem.com/building-blocks/data-visualization/axes-and-labels/> | Do not interpolate across unavailable time periods; label gaps in time-series data |
+| Carbon Design System — legends | <https://carbondesignsystem.com/building-blocks/data-visualization/legends/> | Avoid unnecessary legends for a single series and keep labels concise |
+| Carbon Design System — color palettes | <https://carbondesignsystem.com/building-blocks/data-visualization/color-palettes/> | Use restrained, accessible sequential/status colors; do not use gradients to imply data progression |
+| Prestige UI | <https://prestigeui.com/blocks/dashboard-sales> | Compact dashboard headers, grouped cards, and clear data-table treatment |
+| affectUI | <https://github.com/flohoeller/affectui> | Calm stateful rows, readable status labels, purposeful motion, and accessible interaction patterns |
+
+These sources informed presentation only; no third-party UI code or runtime dependency was
+copied into the no-build demo.
