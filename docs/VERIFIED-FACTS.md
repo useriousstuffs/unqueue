@@ -299,3 +299,22 @@ follow-up because setup currently uses verified CLI flags rather than the JS SDK
   panel with the server error and re-enables buttons; a synthetic completed run
   renders all lifecycle stages, confirmed/expected-rejection feed rows, explorer links,
   completion badge and success toast, then scrolls to the evidence log.
+
+## 12. Demo API and live scenario facts (checked 2026-12-16)
+
+- `web/server.mjs` serves state reads (`GET /api/state`) without signing keys using
+  only `deployments/<name>.json`. Scenario writes (`POST /api/scenario/<name>` for
+  `normal`, `freeze`, `clawback`, `cap`, `book`) require all six `DEMO_*_SECRET`
+  environment variables. A missing role key fails the write with HTTP 500 and
+  `missing DEMO_<ROLE>_SECRET for write scenarios`.
+- Runs are serialized with a per-client cooldown (`DEMO_SCENARIO_COOLDOWN_MS`,
+  default 10 s) and timeout (`DEMO_SCENARIO_TIMEOUT_MS`, default 180 s). Each completed
+  run appends a `### Demo API <ISO timestamp> — <name>` section with every step and
+  explorer link to `docs/TESTNET-EVIDENCE.md`.
+- All five scenarios passed live against the 2026-12-15 deployment on 2026-12-16:
+  `normal` 10 steps, `freeze` 6 steps (expected `RwaNotAuthorized #14`), `clawback`
+  7 steps (expected `RwaShortfall #13`), `cap` 4 steps (expected `CapExceeded #11`),
+  `book` 6 steps (leaves one active escrowed bid).
+- One `freeze` attempt failed transiently at `Request after re-authorization` with an
+  SDK `TransactionError` (`Cannot read properties of undefined (reading 'type')`);
+  an immediate retry passed all 6 steps. Not yet root-caused.

@@ -2,9 +2,10 @@
 
 **Permissionless exit liquidity for gated real-world assets on Stellar.**
 
-> Status: **in build** (started 2026-12-15 for Stellar Hacks: Full Orbit; submission
-> deadline 2026-12-29 20:00 UTC). This README is finalized on Dec 27. Facts behind the
-> design live in [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md).
+> Status: **working testnet build** for Stellar Hacks: Full Orbit (started 2026-12-15;
+> submission deadline 2026-12-29). Contracts are live on testnet, all five guided demo
+> scenarios are verified live, and the no-wallet Exit Clearing House UI is included.
+> Facts behind the design live in [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md).
 
 Gated classic Stellar assets (`AUTH_REQUIRED`, `AUTH_REVOCABLE`,
 `AUTH_CLAWBACK_ENABLED`) can only move between issuer-approved accounts. A holder who
@@ -29,21 +30,31 @@ Read more: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
 
 ## For judges
 
-Filled in as milestones land (final version Dec 27). Planned rows:
-
 | Criterion | Where to look |
 |---|---|
-| Working product | Live demo (no wallet) — link TBD · final contracts listed below |
-| Innovation | Gated classic asset → unrestricted receipts + open discount book; see `docs/PRIOR_ART.md` |
-| Market fit | Problem, wedge and disclosures — `README.md` §Problem / §Disclosures |
-| Code quality | Rust workspace tests, JS tests, CI, invariant-to-test matrix, `docs/VERIFIED-FACTS.md` |
+| Working product | No-wallet demo (`npm start` → `http://localhost:8080`), all five live testnet scenarios, [deployed contracts](#live-testnet-deployment) and [transaction evidence](docs/TESTNET-EVIDENCE.md) |
+| Innovation | Gated classic asset → unrestricted SEP-41 receipts + permissionless USDC discount book with an on-chain payout floor: [architecture](docs/ARCHITECTURE.md), [prior art](docs/PRIOR_ART.md) |
+| Market fit | Problem, wedge and disclosures below; design rationale in [DECISIONS.md](docs/DECISIONS.md) and [PRIOR_ART.md](docs/PRIOR_ART.md) |
+| Code quality | Rust workspace tests + Node tests + CI, [invariant-to-test matrix](#invariant-coverage), checked facts in [VERIFIED-FACTS.md](docs/VERIFIED-FACTS.md) and [SOURCES.md](docs/SOURCES.md) |
 
-### Final testnet deployment
+### Screenshots
 
-Fresh deployment completed on **2026-12-15** with throwaway identities and
-disclosed mock assets. The deployment metadata is intentionally local/ignored;
-the public addresses and transaction evidence are committed in
-[`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md).
+![Unqueue Exit Clearing House landing page with live epoch receipt](docs/screenshots/exit-clearing-house-hero.png)
+
+*Exit Clearing House landing page. The hero receipt is populated from live testnet vault
+state (epoch 14, closed after the gate-rollover run on 2026-12-16).*
+
+![Unqueue proof lab showing five live scenarios and a verified gate-rollover run](docs/screenshots/proof-lab.png)
+
+*Proof lab: five guided testnet scenarios, the latest verified run (gate rollover), and
+its public transaction log.*
+
+### Live testnet deployment
+
+Deployed on **2026-12-15** with throwaway identities and disclosed mock assets. The
+deployment metadata is intentionally local/ignored; the public addresses and transaction
+evidence are committed in [`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md). All five
+demo scenarios were re-verified live against this deployment on **2026-12-16**.
 
 | Component | Testnet address |
 |---|---|
@@ -52,11 +63,13 @@ the public addresses and transaction evidence are committed in
 | Mock RWA SAC (`UNQRWA`) | `CC5LI2X3YYUUSDD6GJENJX6VOIUQUY22RX4I5PTGGG4T6V2JLX7HKYJV` |
 | Mock USDC SAC (`UNQUSD`) | `CCSYM3DKOUWVHYWQJP6SZHQT3CWBNB6ZQ2UULBFBX5EVTDWIBROOC225` |
 
-Final lifecycle evidence: [open epoch](https://stellar.expert/explorer/testnet/tx/415c57e053c391af85d1fe9446536f0b73652e165401b081b0ed17c04bd86100),
+Lifecycle e2e evidence: [open epoch](https://stellar.expert/explorer/testnet/tx/415c57e053c391af85d1fe9446536f0b73652e165401b081b0ed17c04bd86100),
 [nested-auth fill](https://stellar.expert/explorer/testnet/tx/db3804612e69de60f20edb243c02563e466d9904e087ab5ab0ef924c781b9768),
 [funding](https://stellar.expert/explorer/testnet/tx/da752f1e9cd273dc0e588403bb5ab883c1acc69717e662df9c7fb3a62f135ea7),
 [holder claim](https://stellar.expert/explorer/testnet/tx/43e9ab6fe3bfb9795390ea4dcb20ec7fdae263293221f86f987d58fcbc778008),
 [LP claim](https://stellar.expert/explorer/testnet/tx/d2cbc3c84cfedfef819387f9025eb9f1b115ee5beb77389130a4e4a50b0ae762).
+The five demo scenarios each have a `Demo API` section at the end of
+[`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md) with every confirmed step linked.
 
 ## Repository layout
 
@@ -68,7 +81,7 @@ contracts/common/            shared rounding math + TTL constants
 scripts/                     Node ESM setup / e2e / spike / checks
 web/                         one-click demo server + static UI
 docs/                        sources, verified facts, architecture, decisions, plan,
-                             prior art, testnet evidence
+                             prior art, testnet evidence, screenshots
 references/                  local reference shelf (gitignored) + README
 ```
 
@@ -89,9 +102,14 @@ npm test
 
 ## Run the no-wallet demo server
 
-The server reads public deployment metadata from the ignored
-`deployments/testnet.json`. State reads need no secrets; scenario transactions
-need the six role secrets in the environment (they are never committed):
+The server reads public testnet deployment metadata from the ignored
+`deployments/testnet.json` and serves the static Exit Clearing House UI at
+`http://localhost:8080`.
+
+- **State reads** (`GET /api/state`) need no secrets and work with only the deployment
+  file.
+- **Scenario writes** (`POST /api/scenario/<name>`) sign testnet transactions for the six
+  throwaway demo roles. Load their keys into the server environment — never into the repo:
 
 ```powershell
 $env:DEMO_ADMIN_SECRET = "S..."
@@ -103,11 +121,23 @@ $env:DEMO_USDC_ISSUER_SECRET = "S..."
 npm start
 ```
 
-Open `http://localhost:8080`. The Day-10 API exposes `/api/state`,
-`/api/scenario/normal`, `/api/scenario/freeze`, `/api/scenario/clawback`,
-`/api/scenario/cap`, `/api/scenario/book`, and `/healthz`. Each completed run
-returns step-by-step explorer links and appends its public transaction log to
-the testnet evidence file.
+Without the secrets the UI still renders live testnet state, and starting a scenario
+fails with a message naming the missing `DEMO_*_SECRET`.
+
+Open `http://localhost:8080`. The demo API exposes `/api/state`, `/api/scenario/<name>`,
+and `/healthz`. The five scenario paths are:
+
+| Scenario | Path | What it proves on testnet |
+|---|---|---|
+| Normal T+1 | `normal` | Full lifecycle: open, deposit, register, post/fill a 90% bid, close, attest NAV, fund, holder and LP claims |
+| Gate rollover | `freeze` | Issuer freeze rejects a new request with `RwaNotAuthorized (#14)`, then re-authorization resumes it |
+| Freeze / clawback | `clawback` | Issuer clawback creates a shortfall; requests fail with `RwaShortfall (#13)` until RWA is restored |
+| Capacity cap | `cap` | Epoch accepts its cap and rejects the next unit with `CapExceeded (#11)` |
+| Open book | `book` | Registers a receipt market, escrows a USDC bid, reads the order book back, and leaves one active bid |
+
+Scenarios run serially with a 10-second per-client cooldown (configurable via
+`DEMO_SCENARIO_COOLDOWN_MS`). Each completed run returns step-by-step explorer links and
+appends its public transaction log to `docs/TESTNET-EVIDENCE.md`.
 
 After building Wasm, verify the live deployment without submitting a
 transaction:
@@ -145,8 +175,9 @@ load the compiled receipt Wasm.
 - The classic asset issuers set `AUTH_REQUIRED`, `AUTH_REVOCABLE` and
   `AUTH_CLAWBACK_ENABLED` so the gate, freeze and clawback paths are real on-chain
   behavior of the Stellar Asset Contract.
-- Testnet keys used by the one-click demo are generated for the demo and held by the
-  demo server; they have no value.
+- Throwaway testnet keys for the demo roles were generated for this project and are
+  loaded into the demo server process environment at launch. They never enter the
+  repository and have no value.
 - Unqueue does not bypass issuer KYC of the underlying RWA. The issuer explicitly
   authorizes the vault; the receipts are deliberately unrestricted so the redemption
   claim can trade.

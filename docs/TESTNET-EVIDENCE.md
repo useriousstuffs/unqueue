@@ -155,3 +155,51 @@ Deployment transaction hashes:
 - PASS Fund epoch — tx `8247547472333ba59b8f3133d3229e05c26a08f891315bf0dbde36612b9fcf6b` (https://stellar.expert/explorer/testnet/tx/8247547472333ba59b8f3133d3229e05c26a08f891315bf0dbde36612b9fcf6b)
 - PASS Holder claims — tx `fcad160c1779f1e3bd04a48ddcecef2e9092a86d2678b02f75d51a414e314a2e` (https://stellar.expert/explorer/testnet/tx/fcad160c1779f1e3bd04a48ddcecef2e9092a86d2678b02f75d51a414e314a2e)
 - PASS LP claims — tx `2d65d1442bda138b20216acabe0520e27946552bd40b0932a49b650db8d3bd20` (https://stellar.expert/explorer/testnet/tx/2d65d1442bda138b20216acabe0520e27946552bd40b0932a49b650db8d3bd20)
+
+### Demo API 2026-12-16T09:34:05.446Z — normal
+- Vault: `CBPGA6G3V5GQK2MDHPIBZQ2CBLEIPREKFC3IZTGCGJGUW6GL5IWWGPNX`; book: `CDIARSHEBO4P3RLJLWZBIKJCH5OHYZYGGC35LODELTI6TV6CSC5K6N6M`
+- PASS Open epoch — tx `54d8dace6199d8590924d9be597baa320d8cc2f35c34f36e351930507949bf8e` (https://stellar.expert/explorer/testnet/tx/54d8dace6199d8590924d9be597baa320d8cc2f35c34f36e351930507949bf8e)
+- PASS Holder deposits RWA — tx `efbccf6d936674838e410d3ddae5b77c7e813d86fdbcffe394094c2c79b6e85f` (https://stellar.expert/explorer/testnet/tx/efbccf6d936674838e410d3ddae5b77c7e813d86fdbcffe394094c2c79b6e85f)
+- PASS Register receipt — tx `02adab6352e3edd9546eb3e61065e316ec3abb027017ebdf2de7ae89c95d6ded` (https://stellar.expert/explorer/testnet/tx/02adab6352e3edd9546eb3e61065e316ec3abb027017ebdf2de7ae89c95d6ded)
+- PASS LP posts 90% bid — tx `b052a3ed92f54944844a277f65d91e5c037554ecf2e3257e5a432b6f5a18846e` (https://stellar.expert/explorer/testnet/tx/b052a3ed92f54944844a277f65d91e5c037554ecf2e3257e5a432b6f5a18846e)
+- PASS Holder fills bid — tx `7775f985a72252b91715999d419cc3fb07b4ebdac89f37f03c9b61654257c604` (https://stellar.expert/explorer/testnet/tx/7775f985a72252b91715999d419cc3fb07b4ebdac89f37f03c9b61654257c604)
+- PASS Close epoch — tx `d57a0fe0958623fc5cc133d8f2664c5d88377cb81cf7d1301d86084a8288f3e5` (https://stellar.expert/explorer/testnet/tx/d57a0fe0958623fc5cc133d8f2664c5d88377cb81cf7d1301d86084a8288f3e5)
+- PASS Attest NAV — tx `e385d2b25ae0ef7295cee517eb67bd5efdcb31a15ec3225c27c08ba59017523e` (https://stellar.expert/explorer/testnet/tx/e385d2b25ae0ef7295cee517eb67bd5efdcb31a15ec3225c27c08ba59017523e)
+- PASS Fund epoch — tx `636ba9d933e1b1189ab85c28cccf9396bfacb1b433515c18d94e21689c050a2f` (https://stellar.expert/explorer/testnet/tx/636ba9d933e1b1189ab85c28cccf9396bfacb1b433515c18d94e21689c050a2f)
+- PASS Holder claims — tx `c150e69f571cf2c8f2af4ef21bcd9b6378ee3b1cc991147e7698394bb2b54801` (https://stellar.expert/explorer/testnet/tx/c150e69f571cf2c8f2af4ef21bcd9b6378ee3b1cc991147e7698394bb2b54801)
+- PASS LP claims — tx `de104617d1469f299f12ba7fdddfbe5021269b59d0ffe67bc1a9d1b394853db3` (https://stellar.expert/explorer/testnet/tx/de104617d1469f299f12ba7fdddfbe5021269b59d0ffe67bc1a9d1b394853db3)
+
+### Demo API 2026-12-16T09:37:00.636Z — clawback
+- Vault: `CBPGA6G3V5GQK2MDHPIBZQ2CBLEIPREKFC3IZTGCGJGUW6GL5IWWGPNX`; book: `CDIARSHEBO4P3RLJLWZBIKJCH5OHYZYGGC35LODELTI6TV6CSC5K6N6M`
+- PASS Open epoch — tx `c0658ae08559a6477c48ec069c6dd350087492132e36048fc51ae292bde70e2d` (https://stellar.expert/explorer/testnet/tx/c0658ae08559a6477c48ec069c6dd350087492132e36048fc51ae292bde70e2d)
+- PASS Holder deposits before clawback — tx `0b1ac739d2b423b3871f7b7ab25184b4c7e69261b03fca32bbaf0ce7416ddd4d` (https://stellar.expert/explorer/testnet/tx/0b1ac739d2b423b3871f7b7ab25184b4c7e69261b03fca32bbaf0ce7416ddd4d)
+- PASS Issuer claws back vault RWA — tx `39e60bb08f808eb49515854790a33bc826183a035ca7c34e7af3b050a3eb2ebe` (https://stellar.expert/explorer/testnet/tx/39e60bb08f808eb49515854790a33bc826183a035ca7c34e7af3b050a3eb2ebe)
+- PASS Shortfall request rejected — expected RwaShortfall (#13)
+- PASS Issuer restores clawed-back RWA — tx `ca5f27bcd48a88993ce753239db1870b63674f47ab8530270838d06030c3274e` (https://stellar.expert/explorer/testnet/tx/ca5f27bcd48a88993ce753239db1870b63674f47ab8530270838d06030c3274e)
+- PASS Holder restores vault balance — tx `6ae15e605c4767f3b0f53090f960efeee4c059ec35ffad9a2175217575a994f6` (https://stellar.expert/explorer/testnet/tx/6ae15e605c4767f3b0f53090f960efeee4c059ec35ffad9a2175217575a994f6)
+- PASS Close epoch — tx `35cf2d9d48bef9c35fd55fc6303a60acd0dbccb1c3cb9e3dd64d14fa712734f3` (https://stellar.expert/explorer/testnet/tx/35cf2d9d48bef9c35fd55fc6303a60acd0dbccb1c3cb9e3dd64d14fa712734f3)
+
+### Demo API 2026-12-16T09:38:00.767Z — cap
+- Vault: `CBPGA6G3V5GQK2MDHPIBZQ2CBLEIPREKFC3IZTGCGJGUW6GL5IWWGPNX`; book: `CDIARSHEBO4P3RLJLWZBIKJCH5OHYZYGGC35LODELTI6TV6CSC5K6N6M`
+- PASS Open epoch — tx `7867321ad69c98df5cc38a09b60f4493da2520a536f486b77f55318c600ee928` (https://stellar.expert/explorer/testnet/tx/7867321ad69c98df5cc38a09b60f4493da2520a536f486b77f55318c600ee928)
+- PASS Request to cap — tx `0cf12ba485c5a7de3fbee653d1fb479d845419e95e01946bd10a702248ad54cb` (https://stellar.expert/explorer/testnet/tx/0cf12ba485c5a7de3fbee653d1fb479d845419e95e01946bd10a702248ad54cb)
+- PASS Cap overflow rejected — expected CapExceeded (#11)
+- PASS Close epoch — tx `9d71c67c22bcd0381f318319c20f57a665b6c6204d6572a4b88fe5af9a3aa3f0` (https://stellar.expert/explorer/testnet/tx/9d71c67c22bcd0381f318319c20f57a665b6c6204d6572a4b88fe5af9a3aa3f0)
+
+### Demo API 2026-12-16T09:39:00.312Z — book
+- Vault: `CBPGA6G3V5GQK2MDHPIBZQ2CBLEIPREKFC3IZTGCGJGUW6GL5IWWGPNX`; book: `CDIARSHEBO4P3RLJLWZBIKJCH5OHYZYGGC35LODELTI6TV6CSC5K6N6M`
+- PASS Open epoch — tx `4ce37c289da9894398db288e25225ca757870d0e01fb896ad838aae894f8d504` (https://stellar.expert/explorer/testnet/tx/4ce37c289da9894398db288e25225ca757870d0e01fb896ad838aae894f8d504)
+- PASS Holder deposits book inventory — tx `b0aa28e72066540498e759e427ee88b5661a8939120dfc5b00ba8764375c2eec` (https://stellar.expert/explorer/testnet/tx/b0aa28e72066540498e759e427ee88b5661a8939120dfc5b00ba8764375c2eec)
+- PASS Register book receipt — tx `745fb78256004e84adfa2d19a66ea84ebc8799e20453ceeb78d36a2c89263cab` (https://stellar.expert/explorer/testnet/tx/745fb78256004e84adfa2d19a66ea84ebc8799e20453ceeb78d36a2c89263cab)
+- PASS LP escrows book bid — tx `cc47363c2f57b52016a42e0f4dc6f08c2059cafb2664da6c12e4eccac8c253a3` (https://stellar.expert/explorer/testnet/tx/cc47363c2f57b52016a42e0f4dc6f08c2059cafb2664da6c12e4eccac8c253a3)
+- PASS Read bid book
+- PASS Close epoch — tx `205c8c847e5c3fc65178d6a33cd8051a827f9cfc3312547821b0e8e0720605e0` (https://stellar.expert/explorer/testnet/tx/205c8c847e5c3fc65178d6a33cd8051a827f9cfc3312547821b0e8e0720605e0)
+
+### Demo API 2026-12-16T09:42:01.759Z — freeze
+- Vault: `CBPGA6G3V5GQK2MDHPIBZQ2CBLEIPREKFC3IZTGCGJGUW6GL5IWWGPNX`; book: `CDIARSHEBO4P3RLJLWZBIKJCH5OHYZYGGC35LODELTI6TV6CSC5K6N6M`
+- PASS Open epoch — tx `d83fa766d8a7b1aa53776bf7a89d2ec028001c8072867102baf4be48d60fb46a` (https://stellar.expert/explorer/testnet/tx/d83fa766d8a7b1aa53776bf7a89d2ec028001c8072867102baf4be48d60fb46a)
+- PASS Freeze vault authorization — tx `24b68ff8e03ce73103cc605aeffe61d25c306a02a04babf6db302bcbd918d5eb` (https://stellar.expert/explorer/testnet/tx/24b68ff8e03ce73103cc605aeffe61d25c306a02a04babf6db302bcbd918d5eb)
+- PASS Frozen request rejected — expected RwaNotAuthorized (#14)
+- PASS Restore vault authorization — tx `b89cdac4ac76fd894210ca36fde839d232b49a555233ad4a04b0228d1267c7d3` (https://stellar.expert/explorer/testnet/tx/b89cdac4ac76fd894210ca36fde839d232b49a555233ad4a04b0228d1267c7d3)
+- PASS Request after re-authorization — tx `624c5a80a8793e70185947d90fecdeeeb18ae9e266e06d5e66b3423f6b258fd4` (https://stellar.expert/explorer/testnet/tx/624c5a80a8793e70185947d90fecdeeeb18ae9e266e06d5e66b3423f6b258fd4)
+- PASS Close epoch — tx `6221709a96e217f8f4b0acc7b47e5b77cb27d245161fce08b41e298eb2a29c70` (https://stellar.expert/explorer/testnet/tx/6221709a96e217f8f4b0acc7b47e5b77cb27d245161fce08b41e298eb2a29c70)
