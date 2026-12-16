@@ -139,12 +139,16 @@ function renderBook(book = {}) {
   const active = bids.filter((bid) => bid.active !== false && Number(bid.usdc_remaining ?? 0) > 0);
   const best = active.slice().sort((a, b) => Number(b.price_bps) - Number(a.price_bps))[0];
   const depth = active.reduce((sum, bid) => sum + Number(bid.usdc_remaining ?? 0), 0);
+  const bookState = $('#book-state');
   $('#book-best').textContent = best ? `${(Number(best.price_bps) / 100).toFixed(2)}%` : '—';
   $('#book-depth').textContent = amount(depth);
   $('#book-markets').textContent = markets.length;
   $('#bid-depth').textContent = amount(depth);
   $('#best-bid').textContent = best ? `${(Number(best.price_bps) / 100).toFixed(2)}% of par · ${active.length} active bid${active.length === 1 ? '' : 's'}` : 'No active market yet';
-  $('#bid-table').innerHTML = active.length ? active.map((bid) => `<tr><td><strong>${escapeHTML(address(bid.marketReceipt ?? bid.receipt))}</strong></td><td>${(Number(bid.price_bps) / 100).toFixed(2)}%</td><td>${amount(bid.usdc_remaining)} USDC</td><td>${escapeHTML(address(bid.lp))}</td></tr>`).join('') : '<tr><td colspan="4" class="empty-cell">No bids posted yet.</td></tr>';
+  $('#book-depth-label').textContent = active.length ? `${active.length} active bid${active.length === 1 ? '' : 's'}` : 'No active bids';
+  $('#book-depth-bar').style.width = active.length ? '100%' : '0%';
+  if (bookState) { bookState.className = `permission-pill ${active.length ? 'book-active' : 'book-empty'}`; bookState.innerHTML = `<span class="tiny-dot"></span> ${active.length ? 'ACTIVE MARKET' : 'NO ACTIVE BIDS'}`; }
+  $('#bid-table').innerHTML = active.length ? active.map((bid) => `<tr><td><strong>${escapeHTML(address(bid.marketReceipt ?? bid.receipt))}</strong></td><td>${(Number(bid.price_bps) / 100).toFixed(2)}%</td><td>${amount(bid.usdc_remaining)} USDC</td><td>${escapeHTML(address(bid.lp))}</td></tr>`).join('') : `<tr><td colspan="4"><div class="book-empty"><span class="book-empty-mark">≋</span><div><strong>No active bids</strong><p>${markets.length ? `${markets.length} receipt market${markets.length === 1 ? '' : 's'} registered, waiting for escrowed liquidity.` : 'Receipt markets appear here when the vault registers them.'}</p></div></div></td></tr>`;
 }
 
 function renderFeed(run) {
