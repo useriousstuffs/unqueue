@@ -38,11 +38,20 @@ function date(value) {
 
 function renderEpochs(epochs = []) {
   const list = $('#epoch-list');
-  if (!epochs.length) { list.innerHTML = '<div class="empty-state">No epochs have been opened yet.</div>'; return; }
+  if (!epochs.length) { list.innerHTML = '<div class="empty-state">No epochs have been opened yet.</div>'; $('#epoch-summary').textContent = '0 epochs'; return; }
+  const funded = epochs.filter((epoch) => ['Funded', 'Settled'].includes(statusName(epoch.status))).length;
+  const active = epochs.filter((epoch) => ['Open', 'Closed', 'Funded'].includes(statusName(epoch.status))).length;
+  $('#epoch-summary').textContent = `${epochs.length} epochs · ${funded} settled · ${active} active`;
+  const lifecycle = ['Open', 'Closed', 'Funded', 'Settled'];
   list.innerHTML = epochs.slice().reverse().map((epoch) => {
     const name = statusName(epoch.status);
     const state = name.toLowerCase();
-    return `<div class="epoch-row"><div class="epoch-dot ${state}">${escapeHTML(epoch.id)}</div><div><div class="status ${state}">${escapeHTML(name)}</div><div class="epoch-title">Epoch ${escapeHTML(epoch.id)}</div><div class="epoch-meta">Opened ${escapeHTML(date(epoch.opened_at))} · cap ${amount(epoch.cap)} RWA</div></div><div class="epoch-amount"><strong>${amount(epoch.total_units)} RWA</strong><div class="epoch-meta">${amount(epoch.claimed_units)} claimed</div></div></div>`;
+    const total = Number(epoch.total_units ?? 0);
+    const claimed = Number(epoch.claimed_units ?? 0);
+    const claimProgress = total > 0 ? Math.min(100, Math.round(claimed / total * 100)) : 0;
+    const stage = lifecycle.indexOf(name);
+    const stages = lifecycle.map((label, index) => `<span class="epoch-stage ${index <= stage ? 'reached' : ''} ${index === stage ? 'current' : ''}"><i></i>${label}</span>`).join('');
+    return `<article class="epoch-row ${state}"><div class="epoch-dot ${state}">${escapeHTML(epoch.id)}</div><div class="epoch-main"><div class="epoch-top"><div><div class="status ${state}">${escapeHTML(name)}</div><div class="epoch-title">Epoch ${escapeHTML(epoch.id)}</div></div><span class="epoch-date">Opened ${escapeHTML(date(epoch.opened_at))}</span></div><div class="epoch-stages" role="group" aria-label="Epoch ${escapeHTML(epoch.id)} lifecycle">${stages}</div><div class="epoch-meta">Cap ${amount(epoch.cap)} RWA · ${total ? `${claimProgress}% claimed` : 'No deposits'}</div></div><div class="epoch-amount"><strong>${amount(epoch.total_units)} RWA</strong><div class="epoch-meta">${amount(epoch.claimed_units)} claimed</div><div class="claim-meter" role="progressbar" aria-valuenow="${claimProgress}" aria-valuemin="0" aria-valuemax="100" aria-label="${claimProgress}% claimed"><span style="width:${claimProgress}%"></span></div></div></article>`;
   }).join('');
 }
 
