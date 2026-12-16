@@ -1,62 +1,130 @@
 # Unqueue
 
-**Permissionless exit liquidity for gated real-world assets on Stellar.**
+**Market-priced exit liquidity for issuer-gated real-world assets on Stellar.**
 
-> Status: **working testnet build** for Stellar Hacks: Full Orbit (started 2026-12-15;
-> submission deadline 2026-12-29). Contracts are live on testnet, all five guided demo
-> scenarios are verified live, and the no-wallet Exit Clearing House UI is included.
-> Facts behind the design live in [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md).
+Unqueue is an on-chain redemption vault and discount market for tokenized real-world
+assets (RWAs) that trade under issuer-controlled Stellar trustlines. A holder deposits
+the gated RWA into an open epoch and receives a transferable SEP-41 receipt 1:1. That
+receipt can be sold immediately to a USDC liquidity provider at a market-clearing
+discount, or held until the issuer funds the epoch with the actual proceeds from
+redeeming the underlying asset. Settlement is pro-rata against those proceeds, with an
+on-chain floor.
+
+The issuer still controls who can hold the RWA: it explicitly authorizes the vault as a
+redemption counterparty. Unqueue does not bypass KYC. It makes the waiting period
+liquid and priceable.
+
+> **Status:** working testnet build for Stellar Hacks: Full Orbit. The contracts are
+> deployed on Stellar testnet, all five guided scenarios are verified live, and the
+> no-wallet demo runs locally or on Vercel. See [live testnet
+> deployment](#live-testnet-deployment) and [transaction
+> evidence](docs/TESTNET-EVIDENCE.md).
+
+## The problem
 
 Gated classic Stellar assets (`AUTH_REQUIRED`, `AUTH_REVOCABLE`,
 `AUTH_CLAWBACK_ENABLED`) can only move between issuer-approved accounts. A holder who
-wants out must queue with the issuer for days or weeks, and nobody else can buy the
-claim because they are not on the issuer's allowlist.
+wants out must wait for the issuer's redemption process, often days or weeks. Other
+investors cannot buy the claim because they are not on the issuer's allowlist, so the
+waiting period has no secondary market.
 
-Unqueue turns the wait into a transferable, market-priced claim:
+Unqueue separates custody from liquidity:
 
-1. The issuer authorizes the **redemption vault** as a holder of its classic asset.
-2. A holder deposits the RWA into an open epoch and receives an unrestricted
-   **SEP-41 epoch receipt** 1:1.
-3. Anyone can post firm **USDC bids** at a discount in an on-chain **bid book**; a
-   holder can sell receipts instantly without either side needing new issuer KYC.
-4. After the epoch cutoff, the issuer's redemption agent attests the NAV and funds the
-   epoch with the **actual USDC received** from redeeming the RWA, subject to an
-   on-chain floor. Receipt holders (including LPs who bought at a discount) claim
-   their pro-rata share.
+- The **redemption vault** holds the gated RWA and is the only new holder the RWA
+  issuer needs to approve.
+- The **epoch receipt** is an unrestricted SEP-41 token, so the redemption claim can
+  trade without new issuer KYC.
+- **Liquidity providers** compete to buy receipts at a discount in USDC, giving holders
+  an immediate exit.
+- The issuer funds the epoch with the **actual proceeds** from redemption, and receipt
+  holders share them pro-rata.
 
-Read more: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
-[`docs/PRIOR_ART.md`](docs/PRIOR_ART.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) ·
-[`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md).
+## How it works
 
-## For judges
+1. **Authorize once.** The issuer authorizes the redemption vault as a holder of its
+   classic asset. The vault is the issuer's redemption counterparty; individual buyers
+   of receipts never need to join the issuer's allowlist.
+2. **Deposit and receive a receipt.** During an open epoch, an authorized holder
+   deposits RWA into the vault and receives a SEP-41 epoch receipt 1:1. Each epoch has
+   its own receipt contract, deployed by the vault.
+3. **Exit early or hold.** The holder can fill a firm USDC bid in the discount book at a
+   chosen discount, or keep the receipt until settlement. LPs escrow USDC when they post
+   bids, so a fill is atomic.
+4. **Settle against actual proceeds.** After the epoch cutoff, anyone can close the
+   epoch. The issuer's redemption agent attests the NAV and funds the epoch with the
+   USDC it actually received from redeeming the RWA. The contract enforces an on-chain
+   payout floor relative to the attested NAV.
+5. **Claim pro-rata.** Receipt holders — original holders or LPs who bought at a
+   discount — burn their receipts and claim their share of the actual payout. The last
+   claimer receives the rounding dust.
 
-| Criterion | Where to look |
+```mermaid
+flowchart LR
+  subgraph Issuer["Issuer domain"]
+    RWA["Gated RWA<br/>classic asset + SAC"]
+    Agent["Issuer agent<br/>NAV + redemption"]
+    Redemption["Redemption account"]
+  end
+
+  subgraph Market["Market participants"]
+    Holder["RWA holder"]
+    LP["Liquidity provider"]
+  end
+
+  subgraph Protocol["Unqueue contracts"]
+    Vault["Redemption vault<br/>epochs + RWA custody"]
+    Receipt["Epoch receipt<br/>SEP-41, transferable"]
+    Book["Discount book<br/>USDC-escrowed bids"]
+  end
+
+  RWA -.->|"issuer authorizes vault"| Vault
+  Holder -->|"request: deposit RWA"| Vault
+  Vault -->|"deploy + mint 1:1"| Receipt
+  Holder -->|"fill bid (sell receipts)"| Book
+  LP -->|"post_bid (escrow USDC)"| Book
+  Book -->|"USDC at discount"| Holder
+  Book -->|"receipts"| LP
+  Agent -->|"open_epoch / attest_nav / fund_epoch"| Vault
+  Vault -->|"RWA on fund_epoch"| Redemption
+  Redemption -->|"actual USDC proceeds"| Agent
+  Holder -->|"claim"| Vault
+  LP -->|"claim"| Vault
+  Vault -->|"pro-rata USDC"| Holder
+  Vault -->|"pro-rata USDC"| LP
+```
+
+### Contracts
+
+| Contract | Responsibility |
 |---|---|
-| Working product | No-wallet demo (`npm start` → `http://localhost:8080` or a Vercel import), all five live testnet scenarios, [deployed contracts](#live-testnet-deployment) and [transaction evidence](docs/TESTNET-EVIDENCE.md) |
-| Innovation | Gated classic asset → unrestricted SEP-41 receipts + permissionless USDC discount book with an on-chain payout floor: [architecture](docs/ARCHITECTURE.md), [prior art](docs/PRIOR_ART.md) |
-| Market fit | Problem, wedge and disclosures below; design rationale in [DECISIONS.md](docs/DECISIONS.md) and [PRIOR_ART.md](docs/PRIOR_ART.md) |
-| Code quality | Rust workspace tests + Node tests + CI, [invariant-to-test matrix](#invariant-coverage), checked facts in [VERIFIED-FACTS.md](docs/VERIFIED-FACTS.md) and [SOURCES.md](docs/SOURCES.md) |
+| `redemption-vault` | Epoch state machine, RWA custody, NAV guard, funding, claims |
+| `epoch-receipt` | SEP-41 receipt token, one contract per epoch, deployed by the vault |
+| `discount-book` | Receipt registry, firm USDC-escrowed bids, atomic fills |
+| `unqueue-common` | Shared rounding and wide math, TTL constants, unit tests |
 
-### Screenshots
+The full design — actors, storage, entrypoints, authorization paths, and invariants — is
+in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-![Unqueue Exit Clearing House landing page with live epoch receipt](docs/screenshots/exit-clearing-house-hero.png)
+### Safety properties
 
-*Exit Clearing House landing page. The hero receipt is populated from live testnet vault
-state (epoch 14, closed after the gate-rollover run on 2026-12-16).*
+- NAV attestations must advance in time, cannot decrease, and upward moves are capped
+  by a step limit; funding must meet the NAV floor computed from a fresh attestation.
+- An issuer freeze blocks new requests and funding with `RwaNotAuthorized`. A clawback
+  (or any shortfall) creates an explicit `UnfundedUnits` deficit that blocks new
+  requests, epoch opening, and funding until the RWA is restored.
+- Epoch caps and cutoffs are enforced on-chain. Pausing blocks only new deposits and
+  opening epochs; closing, NAV attestation, funding, and claims continue.
+- External token movements are balance-delta checked; the vault never trusts a transfer
+  result without verifying the balance change.
 
-![Unqueue proof lab showing five live scenarios and a verified gate-rollover run](docs/screenshots/proof-lab.png)
+Every property is mapped to a named Rust test in [Test coverage](#test-coverage).
 
-*Proof lab: five guided testnet scenarios, the latest verified run (gate rollover), and
-its public transaction log.*
+## Live testnet deployment
 
-### Live testnet deployment
-
-Deployed on **2026-12-15** with throwaway identities and disclosed mock assets. The
-deployment metadata is intentionally local/ignored; the public addresses are committed
-in [`config/testnet.mjs`](config/testnet.mjs) (used by the demo server and Vercel
-deployment) and transaction evidence is committed in
-[`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md). All five
-demo scenarios were re-verified live against this deployment on **2026-12-16**.
+Deployed on **2026-12-15** with throwaway identities and disclosed mock assets. Public
+deployment metadata is committed in [`config/testnet.mjs`](config/testnet.mjs);
+transaction evidence is in [`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md). All
+five demo scenarios were re-verified live on **2026-12-16**.
 
 | Component | Testnet address |
 |---|---|
@@ -65,13 +133,127 @@ demo scenarios were re-verified live against this deployment on **2026-12-16**.
 | Mock RWA SAC (`UNQRWA`) | `CC5LI2X3YYUUSDD6GJENJX6VOIUQUY22RX4I5PTGGG4T6V2JLX7HKYJV` |
 | Mock USDC SAC (`UNQUSD`) | `CCSYM3DKOUWVHYWQJP6SZHQT3CWBNB6ZQ2UULBFBX5EVTDWIBROOC225` |
 
-Lifecycle e2e evidence: [open epoch](https://stellar.expert/explorer/testnet/tx/415c57e053c391af85d1fe9446536f0b73652e165401b081b0ed17c04bd86100),
-[nested-auth fill](https://stellar.expert/explorer/testnet/tx/db3804612e69de60f20edb243c02563e466d9904e087ab5ab0ef924c781b9768),
+Representative lifecycle transactions: [open
+epoch](https://stellar.expert/explorer/testnet/tx/415c57e053c391af85d1fe9446536f0b73652e165401b081b0ed17c04bd86100),
+[nested-auth
+fill](https://stellar.expert/explorer/testnet/tx/db3804612e69de60f20edb243c02563e466d9904e087ab5ab0ef924c781b9768),
 [funding](https://stellar.expert/explorer/testnet/tx/da752f1e9cd273dc0e588403bb5ab883c1acc69717e662df9c7fb3a62f135ea7),
-[holder claim](https://stellar.expert/explorer/testnet/tx/43e9ab6fe3bfb9795390ea4dcb20ec7fdae263293221f86f987d58fcbc778008),
-[LP claim](https://stellar.expert/explorer/testnet/tx/d2cbc3c84cfedfef819387f9025eb9f1b115ee5beb77389130a4e4a50b0ae762).
-The five demo scenarios each have a `Demo API` section at the end of
-[`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md) with every confirmed step linked.
+[holder
+claim](https://stellar.expert/explorer/testnet/tx/43e9ab6fe3bfb9795390ea4dcb20ec7fdae263293221f86f987d58fcbc778008),
+[LP
+claim](https://stellar.expert/explorer/testnet/tx/d2cbc3c84cfedfef819387f9025eb9f1b115ee5beb77389130a4e4a50b0ae762).
+The five demo runs each have a `Demo API` section in the evidence log with every
+confirmed step linked.
+
+## Run the demo
+
+The no-wallet Exit Clearing House UI is plain HTML, CSS, and browser JavaScript with no
+build step and no CDN dependency. It reads public testnet metadata from the committed
+[`config/testnet.mjs`](config/testnet.mjs), or from a local `deployments/testnet.json`
+when one exists.
+
+```powershell
+npm install
+npm start
+# open http://localhost:8080
+```
+
+State reads work immediately. Write scenarios need the throwaway demo keys in the server
+environment; copy `.env.example`, fill in the values, and load them:
+
+```powershell
+Copy-Item .env.example .env
+# edit .env with the six DEMO_*_SECRET values, then:
+node --env-file=.env web/server.mjs
+```
+
+Never commit `.env` or real keys. Without secrets, the UI still renders live state and a
+scenario fails fast with the name of the missing `DEMO_*_SECRET`.
+
+Before a write scenario runs, the server checks only the roles that scenario signs with:
+
+| Scenario | Required roles |
+|---|---|
+| `normal`, `book` | `admin`, `agent`, `holder`, `lp` |
+| `freeze` | `agent`, `rwaIssuer`, `holder` |
+| `clawback` | `agent`, `holder`, `rwaIssuer` |
+| `cap` | `agent`, `holder` |
+
+`DEMO_USDC_ISSUER_SECRET` is not used by scenario preflight or writes; it is listed with
+the other five so the full throwaway demo role set is configured.
+
+### Demo scenarios
+
+The API exposes `/api/state`, `/api/scenario/<name>`, and `/healthz`. The five guided
+paths are:
+
+| Scenario | Path | What it proves on testnet |
+|---|---|---|
+| Normal T+1 | `normal` | Full lifecycle: open, deposit, register, post and fill a 90%-of-par bid, close, attest NAV, fund, holder and LP claims |
+| Gate rollover | `freeze` | Issuer freeze rejects a new request with `RwaNotAuthorized (#14)`, then re-authorization resumes it |
+| Freeze / clawback | `clawback` | Issuer clawback creates a shortfall; requests fail with `RwaShortfall (#13)` until RWA is restored |
+| Capacity cap | `cap` | Epoch accepts its cap and rejects the next unit with `CapExceeded (#11)` |
+| Open book | `book` | Registers a receipt market, escrows a USDC bid, reads the order book back, and leaves one active bid |
+
+Scenarios run serially with a 10-second per-client cooldown (configurable via
+`DEMO_SCENARIO_COOLDOWN_MS`). Each run returns step-by-step explorer links. The local
+server also appends its public transaction log to
+[`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md).
+
+### Deploy on Vercel
+
+The repository is ready for a plain GitHub import; no CLI or build step is required.
+
+1. Import the repository in Vercel and keep the root directory at the repo root.
+2. Leave the framework as **Other** and the build command empty. `vercel.json` already
+   sets `framework: null`, `buildCommand: ""`, and `outputDirectory: "web/public"`.
+3. Add the six `DEMO_*_SECRET` environment variables from `.env.example` to
+   **Production** and **Preview**. The page and `/api/state` work before the secrets are
+   added; write scenarios need them. Redeploy after adding variables.
+4. Deploy. `/api/state`, `/api/scenario/<name>`, and `/healthz` are rewritten to the
+   single Node function `api/demo.mjs` (Node 24.x, `maxDuration: 200`).
+
+Hosted behavior differs from the local server in three ways:
+
+- **Read-only filesystem:** runs are returned to the UI but not appended to
+  `docs/TESTNET-EVIDENCE.md`.
+- **Per-instance state:** `lastRun`, the run queue, and the cooldown live in function
+  memory; concurrent requests can hit different warm instances.
+- **Public testnet writes:** the deployment is unauthenticated and uses throwaway keys.
+  Anyone with the URL can trigger cooldown-limited scenarios. Do not reuse these keys
+  or this setup for anything of value.
+
+If `npm run setup` creates a new testnet deployment, update the public fields in
+[`config/testnet.mjs`](config/testnet.mjs) (contract IDs and public accounts only) so
+hosted reads and writes target it.
+
+Optional overrides: `DEMO_SCENARIO_COOLDOWN_MS` (default `10000`),
+`DEMO_STATE_TIMEOUT_MS` (default `30000`), `DEMO_SCENARIO_TIMEOUT_MS` (default
+`180000`), `STELLAR_RPC_URL`, and `STELLAR_NETWORK_PASSPHRASE`. Deployment facts are
+recorded in [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) §13 and
+[`docs/DECISIONS.md`](docs/DECISIONS.md) D-023.
+
+## Build and test
+
+Requirements: Rust 1.98.1 with target `wasm32v1-none`, `stellar-cli 30.0.1`
+(`winget install Stellar.StellarCLI`), Node 24.x (pinned in `package.json` and CI), and
+npm.
+
+```powershell
+# Wasm must be built before Rust tests: vault tests load the receipt Wasm.
+stellar contract build
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+
+npm install
+npm test
+```
+
+After building Wasm, verify the live deployment without submitting a transaction:
+
+```powershell
+npm run demo-check
+```
 
 ## Repository layout
 
@@ -85,145 +267,15 @@ web/                         demo engine + API dispatcher, local server, static 
 api/                         Vercel function entry point for the demo API
 config/                      committed public testnet deployment metadata
 docs/                        sources, verified facts, architecture, decisions, plan,
-                             prior art, testnet evidence, screenshots
+                             prior art, testnet evidence
 references/                  local reference shelf (gitignored) + README
 ```
 
-## Build and test
-
-Requirements: Rust 1.98.1 with target `wasm32v1-none`, `stellar-cli 30.0.1`
-(`winget install Stellar.StellarCLI`), Node 24.x (pinned in `package.json` and CI;
-tested on v24.20.0), npm.
-
-```powershell
-# Wasm must be built before Rust tests (vault tests deploy the receipt Wasm)
-stellar contract build
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-
-npm install
-npm test
-```
-
-## Run the no-wallet demo server
-
-The server reads public testnet deployment metadata from the committed
-`config/testnet.mjs` (contract ids and public addresses only) or from a local
-`deployments/testnet.json` if it exists, and serves the static Exit Clearing House UI
-at `http://localhost:8080`.
-
-- **State reads** (`GET /api/state`) need no secrets and work with only the public
-  deployment metadata.
-- **Scenario writes** (`POST /api/scenario/<name>`) sign testnet transactions with the
-  throwaway demo keys. Copy `.env.example` to a git-ignored `.env`, fill in the
-  values, and load them into the server environment — never commit them:
-
-```powershell
-Copy-Item .env.example .env
-# edit .env with the six DEMO_*_SECRET values, then:
-node --env-file=.env web/server.mjs
-```
-
-Or set the six variables in the shell before `npm start`:
-
-```powershell
-$env:DEMO_ADMIN_SECRET = "S..."
-$env:DEMO_AGENT_SECRET = "S..."
-$env:DEMO_HOLDER_SECRET = "S..."
-$env:DEMO_LP_SECRET = "S..."
-$env:DEMO_RWA_ISSUER_SECRET = "S..."
-$env:DEMO_USDC_ISSUER_SECRET = "S..."
-npm start
-```
-
-Without the secrets the UI still renders live testnet state, and starting a scenario
-fails fast with a message naming the missing `DEMO_*_SECRET`.
-
-Before running a write scenario, the server checks only the roles that scenario signs
-with: `normal` and `book` need `admin`, `agent`, `holder`, and `lp`; `freeze` needs
-`agent`, `rwaIssuer`, and `holder`; `clawback` needs `agent`, `holder`, and `rwaIssuer`;
-`cap` needs `agent` and `holder`. `DEMO_USDC_ISSUER_SECRET` is not read by scenario
-preflight or writes (`npm run setup` uses the Stellar CLI identity store instead); it
-is listed in `.env.example` with the other five so the full throwaway demo role set is
-configured. Setting all six keeps setup and the demo path aligned.
-
-Open `http://localhost:8080`. The demo API exposes `/api/state`, `/api/scenario/<name>`,
-and `/healthz`. The five scenario paths are:
-
-| Scenario | Path | What it proves on testnet |
-|---|---|---|
-| Normal T+1 | `normal` | Full lifecycle: open, deposit, register, post/fill a 90% bid, close, attest NAV, fund, holder and LP claims |
-| Gate rollover | `freeze` | Issuer freeze rejects a new request with `RwaNotAuthorized (#14)`, then re-authorization resumes it |
-| Freeze / clawback | `clawback` | Issuer clawback creates a shortfall; requests fail with `RwaShortfall (#13)` until RWA is restored |
-| Capacity cap | `cap` | Epoch accepts its cap and rejects the next unit with `CapExceeded (#11)` |
-| Open book | `book` | Registers a receipt market, escrows a USDC bid, reads the order book back, and leaves one active bid |
-
-Scenarios run serially with a 10-second per-client cooldown (configurable via
-`DEMO_SCENARIO_COOLDOWN_MS`). Each completed run returns step-by-step explorer links; the
-local server also appends its public transaction log to `docs/TESTNET-EVIDENCE.md`.
-
-After building Wasm, verify the live deployment without submitting a
-transaction:
-
-```powershell
-npm run demo-check
-```
-
-## Deploy on Vercel (GitHub import)
-
-The repo is ready for a plain Vercel import from GitHub — no CLI, no build step, and
-no local ignored files required.
-
-1. Push the repository (including `vercel.json`, `api/demo.mjs`, `config/testnet.mjs`,
-   and `web/public/`) to GitHub.
-2. In Vercel, choose **Add New → Project** and import the repository. Keep **Root
-   Directory** at the repo root. Vercel should select **Other** as the framework
-   preset: `vercel.json` already sets `framework: null`, an empty `buildCommand`,
-   `outputDirectory: "web/public"`, and the API rewrites, so don't override the
-   output directory or add a build command.
-3. Under **Settings → Environment Variables**, add the six `DEMO_*_SECRET` names from
-   `.env.example` to **Production** and **Preview** (testnet keys only). Values are
-   only needed for write scenarios — the page and `/api/state` work immediately with
-   the committed public testnet metadata even before the secrets are added. If you add
-   variables after a deployment, redeploy for them to take effect.
-4. Click **Deploy**. Every push to the production branch then redeploys automatically.
-
-The hosted routes are the same as local:
-
-- `/` serves the static Exit Clearing House from `web/public/` (HTML/CSS/JS and
-  self-hosted fonts).
-- `/api/state`, `/api/scenario/<name>`, and `/healthz` are rewritten by `vercel.json`
-  to the single Node function `api/demo.mjs` (Node 24.x, `maxDuration: 200`, which
-  covers the default 180-second scenario timeout; Hobby allows up to 300s with Fluid
-  compute).
-- Optional environment overrides: `DEMO_SCENARIO_COOLDOWN_MS` (default `10000`),
-  `DEMO_SCENARIO_TIMEOUT_MS` (default `180000`), `STELLAR_RPC_URL`,
-  `STELLAR_NETWORK_PASSPHRASE`.
-
-Hosted behavior differs from the local server in a few deliberate ways:
-
-- **Read-only filesystem:** completed runs are returned to the UI with every step and
-  explorer link, but are not appended to `docs/TESTNET-EVIDENCE.md`. Run the local
-  server to record new evidence sections.
-- **Per-instance state:** `lastRun`, the serial run queue, and the per-client cooldown
-  live in function memory. A warm instance serializes runs, but concurrent requests can
-  land on different instances, so this is demo-grade scheduling, not a distributed lock.
-- **Public testnet writes:** the deployment is unauthenticated and uses throwaway
-  testnet keys. Anyone with the URL can trigger the cooldown-limited scenario writes;
-  do not reuse these keys or this setup for anything of value.
-- **Redeploying contracts:** if `npm run setup` creates a new testnet deployment,
-  update the public fields in `config/testnet.mjs` (never secret keys or local
-  deployment files) so hosted reads and writes point at the new contracts.
-
-Verified facts and decisions behind this setup are in
-[`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) §13 and
-[`docs/DECISIONS.md`](docs/DECISIONS.md) D-023.
-
-## Invariant coverage
+## Test coverage
 
 The Rust suites contain named tests for every invariant in
-[`docs/ARCHITECTURE.md` §8](docs/ARCHITECTURE.md#8-invariants). The matrix below
-is the short audit map used for the final build:
+[`docs/ARCHITECTURE.md` §8](docs/ARCHITECTURE.md#8-invariants-each-has-a-test). This
+matrix is the audit map used for the final build:
 
 | Invariants | Representative tests |
 |---|---|
@@ -238,15 +290,15 @@ is the short audit map used for the final build:
 | 13–14 book escrow and ordering | `invariant_13_escrow_conservation_across_operations`, `post_bid_escrows_usdc_and_keeps_book_sorted`, `book_views_and_pagination` |
 | 15–17 fills, cancellation, and registration | `fill_checks_amounts_cap_and_slippage`, `cancel_bid_refunds_remaining_and_only_owner_can_cancel`, `post_bid_rejects_unregistered_receipt_and_bad_arguments` |
 
-Run `stellar contract build` before `cargo test --workspace`; the vault tests
-load the compiled receipt Wasm.
+Run `stellar contract build` before `cargo test --workspace`; the vault tests load the
+compiled receipt Wasm.
 
-## Disclosures (mock components)
+## Disclosures
 
-- The RWA issuer, issuer agent, redemption proceeds and USDC are **mocked on testnet**
+- The RWA issuer, issuer agent, redemption proceeds, and USDC are **mocked on testnet**
   with classic assets under throwaway keys. No real RWA, no real USDC.
-- The classic asset issuers set `AUTH_REQUIRED`, `AUTH_REVOCABLE` and
-  `AUTH_CLAWBACK_ENABLED` so the gate, freeze and clawback paths are real on-chain
+- The classic asset issuers set `AUTH_REQUIRED`, `AUTH_REVOCABLE`, and
+  `AUTH_CLAWBACK_ENABLED`, so the gate, freeze, and clawback paths are real on-chain
   behavior of the Stellar Asset Contract.
 - Throwaway testnet keys for the demo roles were generated for this project and are
   loaded into the demo server process environment at launch. They never enter the
@@ -257,14 +309,20 @@ load the compiled receipt Wasm.
 
 ## Prior art
 
-Octarine Settlement's `redemption_vault` / `claim_token` is the nearest prior work
-(per-batch SEP-41 claim token, issuer-funded payout, NAV floor). Unqueue differs by
+Octarine Settlement's `redemption_vault` / `claim_token` is the nearest prior work:
+a per-batch SEP-41 claim token, issuer-funded payout, and NAV floor. Unqueue differs by
 targeting issuer-gated classic assets end-to-end (SAC authorization, freeze/clawback
-shortfall accounting) and adding an open, permissionless USDC discount bid book. Full
-comparison: [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md).
+shortfall accounting) and adding an open, permissionless USDC discount bid book. The
+full comparison is in [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md).
 
-## Working notes
+## Documentation
 
-- [Source manifest](docs/SOURCES.md) — pinned reference repos, doc snapshots, versions.
-- [Verified facts](docs/VERIFIED-FACTS.md) — everything checked before use.
-- [Testnet evidence](docs/TESTNET-EVIDENCE.md) — contract IDs and transaction hashes.
+| Document | What it covers |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Actors, contracts, storage, entrypoints, authorization, invariants |
+| [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) | Protocol, SDK, CLI, demo, and deployment facts checked before use |
+| [`docs/SOURCES.md`](docs/SOURCES.md) | Pinned toolchain versions, official docs, reference repos |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Product and engineering decisions with rationale |
+| [`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md) | Contract IDs and transaction hashes |
+| [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md) | Competitive comparison |
+| [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md) | Milestones and verification gates |
