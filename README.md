@@ -16,7 +16,8 @@ liquid and priceable.
 
 > **Status:** working testnet build for Stellar Hacks: Full Orbit. The contracts are
 > deployed on Stellar testnet, all five guided scenarios are verified live, and the
-> no-wallet demo runs locally or on Vercel. See [live testnet
+> no-wallet Exit Clearing House UI is live at
+> [unqueue-one.vercel.app](https://unqueue-one.vercel.app/). See [live testnet
 > deployment](#live-testnet-deployment) and [transaction
 > evidence](docs/TESTNET-EVIDENCE.md).
 
@@ -147,10 +148,15 @@ confirmed step linked.
 
 ## Run the demo
 
+**Hosted demo:** <https://unqueue-one.vercel.app/>. It reads live testnet state from
+[`config/testnet.mjs`](config/testnet.mjs); write scenarios need the six
+`DEMO_*_SECRET` variables in the Vercel project (see [Deploy on
+Vercel](#deploy-on-vercel)).
+
 The no-wallet Exit Clearing House UI is plain HTML, CSS, and browser JavaScript with no
-build step and no CDN dependency. It reads public testnet metadata from the committed
-[`config/testnet.mjs`](config/testnet.mjs), or from a local `deployments/testnet.json`
-when one exists.
+build step and no CDN dependency. Locally, it reads public testnet metadata from the
+committed [`config/testnet.mjs`](config/testnet.mjs), or from a local
+`deployments/testnet.json` when one exists.
 
 ```powershell
 npm install
@@ -202,7 +208,9 @@ server also appends its public transaction log to
 
 ### Deploy on Vercel
 
-The repository is ready for a plain GitHub import; no CLI or build step is required.
+The repository is ready for a plain GitHub import and is deployed at
+[unqueue-one.vercel.app](https://unqueue-one.vercel.app/); no CLI or build step is
+required.
 
 1. Import the repository in Vercel and keep the root directory at the repo root.
 2. Leave the framework as **Other** and the build command empty. `vercel.json` already

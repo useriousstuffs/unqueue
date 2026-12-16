@@ -369,6 +369,17 @@ plus local checks of the committed config and handler:
   details), engine preflight/role mapping/formatting, `vercel.json` assertions,
   config-publicness, local deployment parity, and the Vercel handler's health and
   missing-secret behavior.
-- ⚠️ Not verified here: an actual hosted Vercel import/deploy and live requests against
-  a Vercel URL (no Vercel account or credentials were used). The repo preparation is
-  schema/doc-checked and locally simulated only.
+- ✅ Hosted deployment verified live on 2026-12-16 at
+  <https://unqueue-one.vercel.app/>: `GET /` returns 200 HTML with `Server: Vercel`,
+  `/app.js` and `/styles.css` return 200, the browser console has no errors, and the UI
+  renders live `/api/state` data. `GET /healthz` returns 200
+  `{"ok":true,"network":"testnet","deployment":"testnet"}`; `GET /api/state` returns 200
+  with `cache-control: no-store`, vault/book addresses matching `config/testnet.mjs`,
+  `nextEpochId` 16, `openEpochId` null, `paused` false, and `lastRun` null.
+  `GET /api/scenario/unknown` returns 404.
+- ⚠️ Hosted write scenarios were not executed: at check time all six
+  `secretsConfigured` flags were false. `POST /api/scenario/cap` failed fast with 500
+  `{"error":"missing DEMO_AGENT_SECRET for write scenarios","details":null}`, matching
+  the tested preflight behavior without consuming cooldown. The Vercel project needs
+  the six `DEMO_*_SECRET` environment variables (followed by a redeploy) before hosted
+  writes can run.

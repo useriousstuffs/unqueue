@@ -228,5 +228,8 @@ the lockfile, CI, and thus Vercel, because Vercel otherwise defaults to Node 26,
 Hosted limitations are explicit: evidence is returned but not appended (read-only
 filesystem), `lastRun`/queue/cooldown live per warm instance (no distributed lock), and
 the unauthenticated scenario writes spend throwaway testnet keys, so the deployment is
-demo-only. Actual hosted import remains a user step; no Vercel credentials were used in
-this environment.
+demo-only. The repository was imported and deployed to Vercel by its owner on
+2026-12-16 at <https://unqueue-one.vercel.app/>; read-only UI/API behavior was verified
+live (`VERIFIED-FACTS.md` §13). No Vercel credentials were used from this environment,
+and hosted scenario writes remain unverified until the six `DEMO_*_SECRET` environment
+variables are added to that Vercel project and it is redeployed.

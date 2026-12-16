@@ -187,6 +187,8 @@ the source of truth.
 | Environment Variables (2026-09-17) | <https://vercel.com/docs/environment-variables> | Project environment variables per environment; changes apply to new deployments |
 | Request headers (2025-12-13) | <https://vercel.com/docs/headers/request-headers> | `x-real-ip` and `x-vercel-forwarded-for` carry the visitor IP and resist upstream proxy overwrites; `x-forwarded-for` is the fallback |
 
-Deployment notes were checked against the schema and docs only; the hosted Vercel
-import itself was not executed from this environment (no Vercel account/credentials
-used). See `VERIFIED-FACTS.md` §13 and `DECISIONS.md` D-023.
+The repository was imported and deployed to Vercel by its owner on 2026-12-16 at
+<https://unqueue-one.vercel.app/>; read-only UI/API behavior was verified live from this
+environment (`VERIFIED-FACTS.md` §13). The Vercel account/dashboard was not accessed,
+and hosted scenario writes remain unverified until the six `DEMO_*_SECRET` variables
+are added to that project and it is redeployed. See `DECISIONS.md` D-023.
