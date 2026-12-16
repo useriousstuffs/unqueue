@@ -149,6 +149,73 @@ function renderFeed(run) {
   }).join('');
 }
 
+const scenarioMeta = {
+  normal: {
+    title: 'Normal T+1',
+    description: 'The complete path from a gated deposit to a settled claim.',
+    stages: [['Epoch opened', ['Open epoch']], ['Receipt liquidity', ['deposits', 'Register receipt', 'posts', 'fills']], ['Epoch closed', ['Close epoch']], ['NAV + funding', ['Attest NAV', 'Fund epoch']], ['Claims settled', ['claims']]],
+  },
+  freeze: {
+    title: 'Gate rollover',
+    description: 'A frozen vault rejects new risk, then resumes after authorization returns.',
+    stages: [['Epoch opened', ['Open epoch']], ['Gate denied', ['Frozen request']], ['Gate restored', ['Restore vault', 'after re-authorization']], ['Epoch closed', ['Close epoch']]],
+  },
+  clawback: {
+    title: 'Freeze / clawback',
+    description: 'A clawback creates a shortfall; the vault fails closed until restored.',
+    stages: [['Inventory deposited', ['deposits before']], ['Shortfall detected', ['claws back', 'Shortfall request']], ['Balance restored', ['restores vault']], ['Epoch closed', ['Close epoch']]],
+  },
+  cap: {
+    title: 'Capacity cap',
+    description: 'The epoch accepts its limit and rejects the next unit on-chain.',
+    stages: [['Epoch opened', ['Open epoch']], ['Capacity filled', ['Request to cap']], ['Overflow rejected', ['Cap overflow']], ['Epoch closed', ['Close epoch']]],
+  },
+  book: {
+    title: 'Open book',
+    description: 'A receipt market is registered, funded, and inspected without a wallet.',
+    stages: [['Epoch opened', ['Open epoch']], ['Receipt deposited', ['deposits book']], ['Bid escrowed', ['escrows book']], ['Book read', ['Read bid']], ['Epoch closed', ['Close epoch']]],
+  },
+};
+
+let activeScenario = null;
+
+function ensureScenarioPanel() {
+  let panel = $('#scenario-run-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'scenario-run-panel';
+    panel.className = 'scenario-run-panel';
+    panel.setAttribute('aria-live', 'polite');
+    $('.scenario-grid')?.after(panel);
+  }
+  return panel;
+}
+
+function renderScenarioPanel(name, state = 'empty', run = null, error = '') {
+  const panel = ensureScenarioPanel();
+  if (!panel) return;
+  if (state !== 'empty') document.querySelectorAll('[data-scenario]').forEach((item) => item.classList.toggle('selected', item.dataset.scenario === name));
+  if (state === 'empty') {
+    panel.innerHTML = '<div class="run-empty"><span class="run-empty-mark">↗</span><div><strong>Choose a scenario to inspect the proof.</strong><p>The console will show each protocol stage and its public testnet evidence here.</p></div></div>';
+    return;
+  }
+  const meta = scenarioMeta[name] ?? { title: name, description: 'Scenario execution path.', stages: [] };
+  const steps = run?.steps ?? [];
+  const completed = (needles) => steps.some((step) => needles.some((needle) => String(step.label ?? '').toLowerCase().includes(needle.toLowerCase())));
+  const stageRows = meta.stages.map(([label, needles], index) => {
+    const done = completed(needles);
+    const stageState = done ? 'done' : state === 'running' && index === 0 ? 'active' : 'pending';
+    return `<div class="run-stage ${stageState}"><span class="run-stage-mark">${done ? '✓' : stageState === 'active' ? '·' : String(index + 1).padStart(2, '0')}</span><span>${escapeHTML(label)}</span></div>`;
+  }).join('');
+  if (state === 'running') {
+    panel.innerHTML = `<div class="run-panel-head"><div><span class="panel-label">RUNNING / ${escapeHTML(meta.title.toUpperCase())}</span><h3>Confirming on Stellar testnet</h3><p>${escapeHTML(meta.description)}</p></div><span class="run-live"><i></i> WAITING FOR CONFIRMATIONS</span></div><div class="run-stages">${stageRows}</div><div class="run-note">The server is executing the path and will return each confirmed step with its explorer link.</div>`;
+    return;
+  }
+  const passed = steps.filter((step) => step.ok !== false).length;
+  const failed = state === 'error';
+  panel.innerHTML = `<div class="run-panel-head"><div><span class="panel-label">${failed ? 'STOPPED' : 'COMPLETED'} / ${escapeHTML(meta.title.toUpperCase())}</span><h3>${failed ? 'Scenario stopped' : `${escapeHTML(meta.title)} verified`}</h3><p>${escapeHTML(meta.description)}</p></div><span class="${failed ? 'run-failed' : 'run-complete'}"><i>${failed ? '×' : '✓'}</i> ${failed ? 'CHECK ERROR' : 'PUBLIC PROOF'}</span></div><div class="run-stages">${stageRows}</div>${failed ? `<div class="run-error">${escapeHTML(error)}</div>` : `<div class="run-result"><strong>${passed} protocol step${passed === 1 ? '' : 's'} returned</strong><a href="#activity">View transaction evidence <b>→</b></a></div>`}`;
+}
+
 function render(state) {
   $('#network-name').textContent = String(state.network ?? 'testnet').toUpperCase();
   const open = state.openEpochId !== null && state.openEpochId !== undefined && Number(state.openEpochId) !== 0;
@@ -160,6 +227,7 @@ function render(state) {
   $('#rail-status').textContent = state.paused ? 'Vault paused' : 'Live connection';
   $('.rail-status .live-dot').classList.toggle('offline', Boolean(state.paused));
   renderEpochs(state.epochs); renderNav(state.epochs, state.nav); renderBalances(state.balances); renderBook(state.book); renderFeed(state.lastRun);
+  if (!activeScenario && state.lastRun) renderScenarioPanel(state.lastRun.scenario, 'complete', state.lastRun);
 }
 
 async function loadState() {
@@ -168,16 +236,20 @@ async function loadState() {
 }
 
 async function runScenario(name, button) {
+  activeScenario = name;
+  document.querySelectorAll('[data-scenario]').forEach((item) => { item.setAttribute('aria-pressed', String(item === button)); item.classList.toggle('selected', item === button); });
   document.querySelectorAll('[data-scenario]').forEach((item) => { item.disabled = true; });
   $('#scenario-state').textContent = `Running ${name}…`; button.classList.add('running');
-  try { const response = await fetch(`/api/scenario/${name}`, { method: 'POST' }); const body = await response.json(); if (!response.ok) throw new Error(body.error ?? 'Scenario failed'); renderFeed(body); $('#scenario-state').className = 'scenario-state complete'; $('#scenario-state').innerHTML = '<span class="state-dot"></span> Complete'; showToast(`${name} scenario complete`); await loadState(); $('#activity').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  catch (error) { $('#scenario-state').className = 'scenario-state'; $('#scenario-state').innerHTML = '<span class="state-dot"></span> Scenario error'; showToast(error.message); }
-  finally { document.querySelectorAll('[data-scenario]').forEach((item) => { item.disabled = false; item.classList.remove('running'); }); }
+  renderScenarioPanel(name, 'running');
+  try { const response = await fetch(`/api/scenario/${name}`, { method: 'POST' }); const body = await response.json(); if (!response.ok) throw new Error(body.error ?? 'Scenario failed'); renderFeed(body); renderScenarioPanel(name, 'complete', body); $('#scenario-state').className = 'scenario-state complete'; $('#scenario-state').innerHTML = '<span class="state-dot"></span> Complete'; showToast(`${name} scenario complete`); await loadState(); $('#activity').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  catch (error) { renderScenarioPanel(name, 'error', null, error.message); $('#scenario-state').className = 'scenario-state'; $('#scenario-state').innerHTML = '<span class="state-dot"></span> Scenario error'; showToast(error.message); }
+  finally { activeScenario = null; document.querySelectorAll('[data-scenario]').forEach((item) => { item.disabled = false; item.classList.remove('running'); }); }
 }
 
 let toastTimer;
 function showToast(message) { const toast = $('#toast'); toast.textContent = message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 4200); }
 
+renderScenarioPanel();
 document.querySelectorAll('[data-scenario]').forEach((button) => button.addEventListener('click', () => runScenario(button.dataset.scenario, button)));
 document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => { const value = $(`#${button.dataset.copy}`).textContent; try { await navigator.clipboard.writeText(value); showToast('Address copied'); } catch { showToast('Copy unavailable — select the address manually'); } }));
 $('#refresh-button').addEventListener('click', async () => { $('#refresh-label').textContent = 'SYNCING'; $('#refresh-button svg').style.transform = 'rotate(180deg)'; await loadState(); $('#refresh-label').textContent = 'LIVE'; $('#refresh-button svg').style.transform = ''; });
