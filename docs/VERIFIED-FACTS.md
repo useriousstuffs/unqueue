@@ -487,3 +487,15 @@ instance, and the UI run in §14.3 used the 45 s default.
 - ✅ The session endpoint is rate-limited per client (`DEMO_SANDBOX_COOLDOWN_MS`,
   default 60 s) and returns 429 with `retry-after`; validation errors on that route
   still consume the cooldown, matching the existing scenario behavior.
+
+### 14.5 Hosted deployment (checked 2026-12-17)
+
+- ✅ The push to `main` deployed automatically. `GET /` returns 200 HTML containing
+  the sandbox section and `/sandbox.js`; `GET /sandbox.js` and `GET /sandbox-keys.js`
+  return 200; `GET /api/sandbox/state` returns 200 meta with ten steps,
+  `cutoffSeconds: 45`, `ttlSeconds: 1800`, `amounts.decimals: 7` and the explorer URL.
+- ⚠️ Hosted sandbox writes are not enabled yet: `ready:false` and `secrets` reports
+  `admin`, `agent`, `rwaIssuer` and `usdcIssuer` as `missing`. The Vercel project
+  needs the six `DEMO_*_SECRET` environment variables and a redeploy before a hosted
+  session can provision. The UI shows the missing-variable notice and keeps the
+  read-only paths live.
