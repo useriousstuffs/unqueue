@@ -295,6 +295,8 @@ feature whose state already lives in the session's vault and book.
 **Verification.** A local Chromium run completed all ten steps at 10/10 with holder
 UNQUSD 9.90, LP UNQUSD 10.10, zero receipts, zero vault and book balances, epoch
 `Settled`, 24 explorer-linked transactions, four session links and no console errors. A
-Node HTTP probe confirmed meta, token, ordering and session-validation status codes,
-including the pre-cutoff `close-epoch` 409 with `retry-after`. Details are in
-`VERIFIED-FACTS.md` §14; endpoints and amounts are in the README.
+hosted Vercel session then completed the same 10/10 path, including a real 22 s
+`close-epoch` waiting/retry cycle. A Node HTTP probe confirmed meta, token, ordering and
+session-validation status codes, including the pre-cutoff `close-epoch` 409 with
+`retry-after`. Details are in `VERIFIED-FACTS.md` §14; endpoints and amounts are in the
+README.

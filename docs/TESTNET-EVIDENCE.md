@@ -238,3 +238,23 @@ the browser and are not recorded here.
 - PASS Holder claims 9 receipts — tx `c6a33934fb5794c5176f02a31c440f5c1539b024e74a76e95c6f01a3598a5321` (https://stellar.expert/explorer/testnet/tx/c6a33934fb5794c5176f02a31c440f5c1539b024e74a76e95c6f01a3598a5321)
 - PASS LP claims 1 receipt — tx `630e1f73df359e51f68d364d0a2f2f0d688847b0bfb2b284b4b6496bc7a9b1c4` (https://stellar.expert/explorer/testnet/tx/630e1f73df359e51f68d364d0a2f2f0d688847b0bfb2b284b4b6496bc7a9b1c4)
 - Final: holder UNQRWA `0`, UNQUSD `99000000`, receipts `0`; LP UNQUSD `101000000`, receipts `0`; vault UNQRWA `0`, UNQUSD `0`; book `0`; epoch `Settled`.
+
+### Hosted guided sandbox 2026-12-17T09:44:08.000Z
+
+Full ten-step session through the hosted Vercel function at
+<https://unqueue-one.vercel.app/>. Holder and LP keys were throwaway keys generated
+for the run; no secret is recorded here.
+
+- Vault: `CDIHPTGOGVEVGDZWUMPCHSUTRK7H5O7ONL2DKY75C6I6SX6SLIFUS7SQ`; book: `CAOR6YTMIFMNTLTOPLW33P2M7LFTUULB7J23OBNZ73VU6K7WHPC7WAGQ`
+- Holder: `GAH7C6R6XZYT5L43IPAXWJPM6Y2HWSCSKC4JM4AV4HC5M3SFUQLCDNQZ`; LP: `GCLHPN2KCGEK4L2QSSFXVZHWNGIZOXUT7MQHS3RJSKF7IS2IW44W6ZNO`
+- PASS Open epoch — tx `669134ccc0ea88f24126f2343b4a59c493d9e82bfa3beb62c019810e8e240e48` (https://stellar.expert/explorer/testnet/tx/669134ccc0ea88f24126f2343b4a59c493d9e82bfa3beb62c019810e8e240e48)
+- PASS Deposit 10 UNQRWA — tx `4188700394ea325563c9b94c04e53d9af74db1afc27e8163d1328711155d22d0` (https://stellar.expert/explorer/testnet/tx/4188700394ea325563c9b94c04e53d9af74db1afc27e8163d1328711155d22d0)
+- PASS Register receipt market — tx `006c9368692c50823ff6485a4f10796921f2b585c7562863652211f57936a592` (https://stellar.expert/explorer/testnet/tx/006c9368692c50823ff6485a4f10796921f2b585c7562863652211f57936a592)
+- PASS Post 90% bid — tx `5505ad8eb686ec0cb34d2c21190a7d4014239ca0c69757343ba5f11df047ba32` (https://stellar.expert/explorer/testnet/tx/5505ad8eb686ec0cb34d2c21190a7d4014239ca0c69757343ba5f11df047ba32)
+- PASS Fill 1 receipt — tx `366f37cd8884520ae85a91c2e6a3e376a3975415a220f7e0d58744dec24664fe` (https://stellar.expert/explorer/testnet/tx/366f37cd8884520ae85a91c2e6a3e376a3975415a220f7e0d58744dec24664fe)
+- PASS Close epoch (409 waiting, 22 s retry-after) — tx `3c901f38bcd94f8d6cc08f1fc86509f7c618477cd388bd0556b1e624120cdeb0` (https://stellar.expert/explorer/testnet/tx/3c901f38bcd94f8d6cc08f1fc86509f7c618477cd388bd0556b1e624120cdeb0)
+- PASS Attest NAV 1.00 — tx `acc513b8a841dd3af2cfb5a8d8b07b6b924009905155dc0f81c4d73c4e3d6b20` (https://stellar.expert/explorer/testnet/tx/acc513b8a841dd3af2cfb5a8d8b07b6b924009905155dc0f81c4d73c4e3d6b20)
+- PASS Fund epoch with 10 UNQUSD — tx `a47ec5ddb1f4f0cd993588a7314f16cc41586b2c620d293637eb1b3b11f2fde7` (https://stellar.expert/explorer/testnet/tx/a47ec5ddb1f4f0cd993588a7314f16cc41586b2c620d293637eb1b3b11f2fde7)
+- PASS Holder claims 9 receipts — tx `2a89006f59c048ab0b2f04b5d4de6c6e2a8f60fb96a13f0bc18a21e5c15acdc5` (https://stellar.expert/explorer/testnet/tx/2a89006f59c048ab0b2f04b5d4de6c6e2a8f60fb96a13f0bc18a21e5c15acdc5)
+- PASS LP claims 1 receipt — tx `016b698556f119708ea515b2581978693511754e869833ad681eb246a0deb084` (https://stellar.expert/explorer/testnet/tx/016b698556f119708ea515b2581978693511754e869833ad681eb246a0deb084)
+- Final: holder UNQRWA `0`, UNQUSD `99000000`, receipts `0`; LP UNQUSD `101000000`, receipts `0`; vault UNQRWA `0`, UNQUSD `0`; book `0`; epoch `Settled`; hosted meta `ready:true` with all four sandbox roles `valid`.

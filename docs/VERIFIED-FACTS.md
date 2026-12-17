@@ -494,8 +494,12 @@ instance, and the UI run in §14.3 used the 45 s default.
   the sandbox section and `/sandbox.js`; `GET /sandbox.js` and `GET /sandbox-keys.js`
   return 200; `GET /api/sandbox/state` returns 200 meta with ten steps,
   `cutoffSeconds: 45`, `ttlSeconds: 1800`, `amounts.decimals: 7` and the explorer URL.
-- ⚠️ Hosted sandbox writes are not enabled yet: `ready:false` and `secrets` reports
-  `admin`, `agent`, `rwaIssuer` and `usdcIssuer` as `missing`. The Vercel project
-  needs the six `DEMO_*_SECRET` environment variables and a redeploy before a hosted
-  session can provision. The UI shows the missing-variable notice and keeps the
-  read-only paths live.
+- ✅ With the six `DEMO_*_SECRET` variables configured in Vercel and the project
+  redeployed, `GET /api/sandbox/state` returns `ready:true`; `admin`, `agent`,
+  `rwaIssuer` and `usdcIssuer` all report `valid`.
+- ✅ A full hosted session at <https://unqueue-one.vercel.app/> completed 10/10:
+  holder UNQRWA 0 / UNQUSD 9.90 / receipts 0, LP UNQUSD 10.10 / receipts 0, vault
+  and book 0, epoch `Settled`. Hosted `close-epoch` first returned 409 `waiting`
+  with a 22 s `retry-after`, then succeeded on retry, exercising the production
+  path. The session contracts, accounts and ten step hashes are recorded in
+  `TESTNET-EVIDENCE.md`.

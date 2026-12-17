@@ -277,11 +277,13 @@ six keys loaded from the local Stellar CLI identities and drove the real UI thro
 all ten steps in Chromium. The run reached 10/10 with the balances above, 24
 transaction rows (14 setup + 10 steps) with full
 `stellar.expert/explorer/testnet/tx/...` links, explorer links for the holder, LP,
-vault and book, epoch status `Settled`, and no console errors. A separate Node probe
-against a second local instance with a 180 s cutoff (so the pre-cutoff condition is
-deterministic) confirmed the endpoint behavior listed above, including the `close-epoch`
-409 with `retry-after`; the default 45 s meta was read from the 8091 instance. See
-[`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) §14 and
+vault and book, epoch status `Settled`, and no console errors. A hosted run on
+**2026-12-17** at [unqueue-one.vercel.app](https://unqueue-one.vercel.app/) completed
+the same 10/10 path, including a real `close-epoch` waiting/retry cycle (22 s). A
+separate Node probe against a second local instance with a 180 s cutoff (so the
+pre-cutoff condition is deterministic) confirmed the endpoint behavior listed above,
+including the `close-epoch` 409 with `retry-after`; the default 45 s meta was read from
+the 8091 instance. See [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) §14 and
 [`docs/DECISIONS.md`](docs/DECISIONS.md) D-024.
 
 ### Deploy on Vercel
