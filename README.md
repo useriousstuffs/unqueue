@@ -421,3 +421,7 @@ full comparison is in [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md).
 | [`docs/TESTNET-EVIDENCE.md`](docs/TESTNET-EVIDENCE.md) | Contract IDs and transaction hashes |
 | [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md) | Competitive comparison |
 | [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md) | Milestones and verification gates |
+
+## License
+
+MIT — see [LICENSE](LICENSE).
