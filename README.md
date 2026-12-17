@@ -22,6 +22,9 @@ liquid and priceable.
 > [live testnet deployment](#live-testnet-deployment) and [transaction
 > evidence](docs/TESTNET-EVIDENCE.md).
 
+> **Reviewer walkthrough:** [Getting started with the hosted UI](docs/GETTING-STARTED.md)
+> — one screenshot per on-chain step, from **Start sandbox** to **Settled**.
+
 ## The problem
 
 Gated classic Stellar assets (`AUTH_REQUIRED`, `AUTH_REVOCABLE`,
@@ -407,6 +410,7 @@ full comparison is in [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md).
 
 | Document | What it covers |
 |---|---|
+| [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) | Reviewer walkthrough of the hosted UI with one screenshot per on-chain step |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Actors, contracts, storage, entrypoints, authorization, invariants |
 | [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) | Protocol, SDK, CLI, demo, sandbox, and deployment facts checked before use |
 | [`docs/SOURCES.md`](docs/SOURCES.md) | Pinned toolchain versions, official docs, reference repos |
