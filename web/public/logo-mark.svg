@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="unqueue-mark-title">
+  <title id="unqueue-mark-title">Unqueue — exit clearing protocol</title>
+  <rect width="512" height="512" fill="#121713"/>
+  <g fill="#c8f135">
+    <rect x="56" y="176" width="48" height="24" rx="3"/>
+    <rect x="56" y="244" width="64" height="24" rx="3"/>
+    <rect x="56" y="312" width="48" height="24" rx="3"/>
+  </g>
+  <path d="M372.2 244.2 411.8 283.8 465.8 229.8 474 238 480 176 418 182 426.2 190.2Z" fill="#c8f135"/>
+  <path d="M152 128V320C152 392 200 440 272 440C344 440 392 392 392 320V264"
+        fill="none" stroke="#c8f135" stroke-width="56" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

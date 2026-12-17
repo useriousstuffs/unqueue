@@ -1,3 +1,5 @@
+<img src="web/public/logo-mark.svg" alt="Unqueue" width="96" height="96">
+
 # Unqueue
 
 **Market-priced exit liquidity for issuer-gated real-world assets on Stellar.**
@@ -411,6 +413,7 @@ full comparison is in [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md).
 | Document | What it covers |
 |---|---|
 | [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) | Reviewer walkthrough of the hosted UI with one screenshot per on-chain step |
+| [`docs/BRAND.md`](docs/BRAND.md) | Logo files, palette, clear space, and usage rules |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Actors, contracts, storage, entrypoints, authorization, invariants |
 | [`docs/VERIFIED-FACTS.md`](docs/VERIFIED-FACTS.md) | Protocol, SDK, CLI, demo, sandbox, and deployment facts checked before use |
 | [`docs/SOURCES.md`](docs/SOURCES.md) | Pinned toolchain versions, official docs, reference repos |

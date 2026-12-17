@@ -261,25 +261,11 @@ h2 .mark-lime {
 }
 
 .brand-mark {
-  position: relative;
-  display: grid;
-  place-items: center;
+  display: block;
   width: 38px;
   height: 38px;
-  border: 2px solid var(--ink);
-  color: var(--lime);
-  background: var(--ink);
-  font: 800 29px/1 var(--display);
-  letter-spacing: 0;
-}
-
-.brand-mark i {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 6px;
-  height: 6px;
-  background: var(--lime);
+  border: 0;
+  flex: none;
 }
 
 .brand-text {
@@ -4056,10 +4042,10 @@ h2 .mark-lime {
     padding-inline: 9px;
   }
 
+
   .brand-mark {
     width: 34px;
     height: 34px;
-    font-size: 26px;
   }
 
   .brand-text strong {

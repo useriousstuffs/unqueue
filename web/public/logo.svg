@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="unqueue-logo-title">
+  <title id="unqueue-logo-title">Unqueue — exit clearing protocol</title>
+  <g transform="translate(0 32) scale(0.5)">
+    <rect width="512" height="512" fill="#121713"/>
+    <g fill="#c8f135">
+      <rect x="56" y="176" width="48" height="24" rx="3"/>
+      <rect x="56" y="244" width="64" height="24" rx="3"/>
+      <rect x="56" y="312" width="48" height="24" rx="3"/>
+    </g>
+    <path d="M372.2 244.2 411.8 283.8 465.8 229.8 474 238 480 176 418 182 426.2 190.2Z" fill="#c8f135"/>
+    <path d="M152 128V320C152 392 200 440 272 440C344 440 392 392 392 320V264"
+          fill="none" stroke="#c8f135" stroke-width="56" stroke-linecap="square" stroke-linejoin="miter"/>
+  </g>
+  <text x="312" y="182" fill="#121713"
+        font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif"
+        font-size="150" font-weight="800" letter-spacing="3">UNQUEUE</text>
+  <text x="316" y="238" fill="#121713" fill-opacity=".68"
+        font-family="'DM Mono','Courier New',monospace"
+        font-size="21" letter-spacing="7">EXIT CLEARING PROTOCOL</text>
+  <rect x="316" y="258" width="96" height="8" fill="#c8f135"/>
+</svg>

@@ -1,5 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#121713"/>
-  <rect x="45" y="45" width="9" height="9" fill="#c8f135"/>
-  <path fill="#c8f135" d="M14 11h9v28c0 5.6 3.1 8.8 8.5 8.8 5.3 0 8.5-3.2 8.5-8.8V11h9v28.4C49 51.1 42.4 58 31.5 58 20.6 58 14 51.1 14 39.4V11Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="64" height="64" role="img" aria-labelledby="unqueue-favicon-title">
+  <title id="unqueue-favicon-title">Unqueue</title>
+  <rect width="512" height="512" fill="#121713"/>
+  <g fill="#c8f135">
+    <rect x="56" y="176" width="48" height="24" rx="3"/>
+    <rect x="56" y="244" width="64" height="24" rx="3"/>
+    <rect x="56" y="312" width="48" height="24" rx="3"/>
+  </g>
+  <path d="M372.2 244.2 411.8 283.8 465.8 229.8 474 238 480 176 418 182 426.2 190.2Z" fill="#c8f135"/>
+  <path d="M152 128V320C152 392 200 440 272 440C344 440 392 392 392 320V264"
+        fill="none" stroke="#c8f135" stroke-width="56" stroke-linecap="square" stroke-linejoin="miter"/>
 </svg>
